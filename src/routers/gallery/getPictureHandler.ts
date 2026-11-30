@@ -273,6 +273,7 @@ const WikimediaRowSchema = z.object({
   uploadedAt: zNullableDateToIso,
   rating: z.number(),
   myStars: z.number().nullish(),
+  viewCount: z.coerce.number(),
 });
 
 /**
@@ -293,7 +294,8 @@ async function respondWikimedia(
           ST_X(location) AS lon,
           ST_Y(location) AS lat,
           uploadedAt,
-          (SELECT ${raw(ratingExp)} FROM wikimediaRating WHERE pageId = ${pageId}) AS rating
+          (SELECT ${raw(ratingExp)} FROM wikimediaRating WHERE pageId = ${pageId}) AS rating,
+          COALESCE((SELECT viewCount FROM wikimediaView WHERE pageId = ${pageId}), 0) AS viewCount
           ${
             ctx.state.user
               ? sql`, (SELECT stars FROM wikimediaRating WHERE pageId = ${pageId} AND userId = ${ctx.state.user.id}) AS myStars`
@@ -305,6 +307,23 @@ async function respondWikimedia(
 
   if (!row) {
     ctx.throw(404, 'no such picture');
+  }
+
+  let { viewCount } = row;
+
+  if (ctx.query.countView === '1') {
+    try {
+      await pool.query<unknown>(
+        sql`INSERT INTO wikimediaView SET pageId = ${pageId}, viewCount = 1
+          ON DUPLICATE KEY UPDATE viewCount = viewCount + 1`,
+      );
+
+      viewCount++;
+    } catch (err) {
+      appLogger
+        .child({ module: 'getPicture', reqId: ctx.reqId })
+        .warn({ err }, 'counting a view failed');
+    }
   }
 
   const comments = await listComments(pool, 'wikimediaComment', pageId);
@@ -321,5 +340,6 @@ async function respondWikimedia(
     comments,
     rating: row.rating,
     myStars: row.myStars ?? null,
+    viewCount,
   };
 }

@@ -349,6 +349,13 @@ export async function initDatabase() {
       INDEX wcPageIdIdx (pageId, createdAt)
     ) ENGINE=InnoDB`,
 
+    // View counts of Wikimedia photos; keyed on pageId and independent of
+    // `wikimediaPicture` (see wikimediaRating).
+    sql`CREATE TABLE IF NOT EXISTS wikimediaView (
+      pageId INT UNSIGNED NOT NULL PRIMARY KEY,
+      viewCount INT UNSIGNED NOT NULL
+    ) ENGINE=InnoDB`,
+
     sql`CREATE TABLE IF NOT EXISTS trackingDevice (
       id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
       userId INT UNSIGNED NOT NULL,
