@@ -62,11 +62,10 @@ type LocalSource = ParsedSource & {
 
 // Higher-precision, non-tiled sources, in priority order (first wins). A point
 // is sampled from the first source whose bbox contains it and that returns real
-// data; otherwise it falls back to the next source, then SRTM.
+// data; otherwise it falls back to the next source, then SRTM, then the ocean.
 //
 // Each lives in its own directory under ELEVATION_DIR with a `source.json`
-// carrying its credits; the directory gives its reported name unless that file
-// does. So adding a model is a directory drop: no config to edit, no bbox to
+// carrying its credits; the directory gives its reported name. So adding a model is a directory drop: no config to edit, no bbox to
 // transcribe, and — because the API serves the credits — no client release to
 // make them visible.
 const elevationDir = getEnv('ELEVATION_DIR', '');
@@ -77,6 +76,12 @@ const localSources: LocalSource[] = loadElevationSources(
   // still being evaluated, before any logger exists
   (message, err) => console.warn(message, err),
 );
+
+// Zero over the oceans, from OSM, tried after SRTM by every read: its mask
+// reaches a little inland, so it must not outrank any real heights.
+const oceanSources = localSources.filter((src) => src.name === 'ocean');
+
+const landSources = localSources.filter((src) => src.name !== 'ocean');
 
 // ELEVATION_SOURCES was the previous config and is no longer read. Left set on
 // its own it would degrade every premium read to SRTM in silence, so say so
@@ -91,8 +96,9 @@ if (!elevationDir && getEnv('ELEVATION_SOURCES', '')) {
 
 const sourceNames = [
   ...new Set([
-    ...localSources.map((src) => src.name),
+    ...landSources.map((src) => src.name),
     ...(elevationDataDir ? [SRTM_SOURCE_NAME] : []),
+    ...oceanSources.map((src) => src.name),
   ]),
 ];
 
@@ -333,7 +339,7 @@ async function compute(ctx: ParameterizedContext) {
   }
 
   // High-precision local sources are a premium-only feature; everyone else gets
-  // the global SRTM fallback.
+  // the global SRTM fallback, then the ocean.
   const premiumExpiration = ctx.state.user?.premiumExpiration;
 
   const premium = Boolean(premiumExpiration && premiumExpiration > new Date());
@@ -358,13 +364,11 @@ async function compute(ctx: ParameterizedContext) {
  * Resolve the elevation (metres a.s.l.) for each `[lat, lon]` coordinate, or
  * `null` where no source covers the point. Premium callers get the
  * high-precision local sources first (priority order), with the global SRTM
- * dataset as the fallback for everyone.
+ * dataset as the fallback for everyone, then the `ocean` source.
  *
  * When `usedSources` is given, every source that actually yielded a value is
- * added to it, mapped to how it wants to be credited. The local sources are all
- * resolved before the SRTM fallback pass runs, so SRTM always lands last
- * regardless of which point it answered first — the map is a membership report,
- * not an ordering.
+ * added to it, mapped to how it wants to be credited. It is a membership
+ * report, not an ordering.
  */
 export async function resolveElevations(
   cs: [number, number][],
@@ -374,64 +378,91 @@ export async function resolveElevations(
 ): Promise<(number | null)[]> {
   const results: (number | null)[] = new Array(cs.length).fill(null);
 
-  const sources = premium ? localSources : [];
-
   // Try the high-precision local sources first (priority order). Anything not
   // covered (outside every bbox, or only nodata there) falls back to SRTM.
   const srtmNeeded: number[] = [];
 
   for (let i = 0; i < cs.length; i++) {
-    const [lat, lon] = cs[i];
+    results[i] = premium
+      ? await sampleLocal(landSources, cs[i], log, usedSources)
+      : null;
 
-    let resolved = false;
-
-    for (const src of sources) {
-      let v: number | null;
-
-      try {
-        // opening also settles the footprint, so the bbox test comes after it;
-        // the open is cached, making this a plain comparison from then on
-        const info = openLocalSource(src);
-
-        if (!inBbox(info.bbox, lat, lon)) {
-          continue;
-        }
-
-        v = await computeElevation(lat, lon, info);
-      } catch (err) {
-        // a broken/unavailable local source (e.g. unmounted drive) must not
-        // fail the request — fall back to the next source, then SRTM
-        log.warn(
-          { err, path: src.path },
-          'elevation local source failed; falling back',
-        );
-
-        continue;
-      }
-
-      if (v != null) {
-        results[i] = v;
-        resolved = true;
-        if (usedSources) {
-          // One name can be answered by several rasters — every German state
-          // reports `de` — so merge rather than overwrite, or whichever
-          // answered last would be the only one credited.
-          mergeCredits(usedSources, src.name, src.attributions);
-        }
-
-        break;
-      }
-    }
-
-    if (!resolved) {
+    if (results[i] == null) {
       srtmNeeded.push(i);
     }
   }
 
-  if (srtmNeeded.length === 0 || !elevationDataDir) {
-    return results;
+  if (srtmNeeded.length > 0 && elevationDataDir) {
+    await resolveSrtm(cs, srtmNeeded, results, usedSources);
   }
 
+  for (const i of srtmNeeded) {
+    const [lat] = cs[i];
+
+    // Without SRTM's land heights (none configured, or past its 56°S–60°N) a
+    // free read would get 0 m on the coast from the mask's inland reach.
+    // TODO a premium read gets the same where a broken land source left it.
+    if (premium || (elevationDataDir && lat > -56 && lat < 60)) {
+      results[i] ??= await sampleLocal(oceanSources, cs[i], log, usedSources);
+    }
+  }
+
+  return results;
+}
+
+/** The first of `sources` with data at the point, credited in `usedSources`. */
+async function sampleLocal(
+  sources: LocalSource[],
+  [lat, lon]: [number, number],
+  log: Pick<Logger, 'warn'>,
+  usedSources?: Map<string, SourceAttribution[]>,
+): Promise<number | null> {
+  for (const src of sources) {
+    let v: number | null;
+
+    try {
+      // opening also settles the footprint, so the bbox test comes after it;
+      // the open is cached, making this a plain comparison from then on
+      const info = openLocalSource(src);
+
+      if (!inBbox(info.bbox, lat, lon)) {
+        continue;
+      }
+
+      v = await computeElevation(lat, lon, info);
+    } catch (err) {
+      // a broken/unavailable local source (e.g. unmounted drive) must not
+      // fail the request — fall back to the next source
+      log.warn(
+        { err, path: src.path },
+        'elevation local source failed; falling back',
+      );
+
+      continue;
+    }
+
+    if (v != null) {
+      if (usedSources) {
+        // One name can be answered by several rasters — every German state
+        // reports `de` — so merge rather than overwrite, or whichever
+        // answered last would be the only one credited.
+        mergeCredits(usedSources, src.name, src.attributions);
+      }
+
+      return v;
+    }
+  }
+
+  return null;
+}
+
+/** Fills `results` at `srtmNeeded` from SRTM, null where it has no tile. */
+async function resolveSrtm(
+  cs: [number, number][],
+  srtmNeeded: number[],
+  results: (number | null)[],
+  usedSources?: Map<string, SourceAttribution[]>,
+): Promise<void> {
   const allocated = new Set<string>();
 
   const dsMap = new Map<string, DatasetInfo>();
@@ -499,8 +530,6 @@ export async function resolveElevations(
         mergeCredits(usedSources, SRTM_SOURCE_NAME, SRTM_ATTRIBUTION);
       }
     }
-
-    return results;
   } finally {
     for (const { dataset } of dsMap.values()) {
       dataset?.close();

@@ -129,7 +129,7 @@ const RASTER_FILES = ['source.vrt', 'source.tif'];
 /**
  * Load the elevation sources from a directory tree, in priority order: one
  * subdirectory per source, consulted in the order the names sort, so a numeric
- * prefix (`010-sk`, `999-gedtm30`) sets priority the way rc.d does.
+ * prefix (`010-sk`, `990-gedtm30`) sets priority the way rc.d does.
  *
  * A subdirectory counts as a source only if it holds a `source.json`; anything
  * else — a half-finished download, a scratch folder, the SRTM tile cache — is

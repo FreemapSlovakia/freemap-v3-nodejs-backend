@@ -109,8 +109,13 @@ pnpm start | pnpm exec pino-pretty
   ```
   elevation-sources/010-sk/source.json
                     245-de_by/source.json
-                    999-gedtm30/source.json
+                    990-gedtm30/source.json
+                    999-ocean/source.json
   ```
+
+  The source named `ocean` is the exception: 0 m over the oceans, read after
+  SRTM by every read, as its mask reaches a little inland. A free read past
+  SRTM's 56°S–60°N does not get it, having no land heights there.
 
   It is a checkout of
   [elevation-sources](https://github.com/FreemapSlovakia/elevation-sources),
