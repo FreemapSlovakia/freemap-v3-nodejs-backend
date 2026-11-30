@@ -114,8 +114,9 @@ pnpm start | pnpm exec pino-pretty
   ```
 
   The source named `ocean` is the exception: 0 m over the oceans, read after
-  SRTM by every read, as its mask reaches a little inland. A free read past
-  SRTM's 56°S–60°N does not get it, having no land heights there.
+  SRTM by every read, as its mask reaches a little inland. Without SRTM's
+  heights (none configured, or past its 56°S–60°N) a free read gets it only
+  where no other source has data.
 
   It is a checkout of
   [elevation-sources](https://github.com/FreemapSlovakia/elevation-sources),

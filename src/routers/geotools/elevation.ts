@@ -397,13 +397,32 @@ export async function resolveElevations(
   }
 
   for (const i of srtmNeeded) {
+    if (results[i] != null) {
+      continue;
+    }
+
     const [lat] = cs[i];
 
-    // Without SRTM's land heights (none configured, or past its 56°S–60°N) a
-    // free read would get 0 m on the coast from the mask's inland reach.
-    // TODO a premium read gets the same where a broken land source left it.
-    if (premium || (elevationDataDir && lat > -56 && lat < 60)) {
-      results[i] ??= await sampleLocal(oceanSources, cs[i], log, usedSources);
+    const ocean = await sampleLocal(oceanSources, cs[i], log);
+
+    // Without SRTM's land heights (none configured, or past its 56°S–60°N) the
+    // mask's inland reach would answer 0 m on the coast, so a free read takes
+    // the land sources as a land mask there, without their heights; GEDTM30
+    // writes 0 m along coasts, which is the sea too.
+    // TODO any read gets 0 m where a broken land source left a coast.
+    if (
+      ocean != null &&
+      (premium ||
+        (elevationDataDir && lat > -56 && lat < 60) ||
+        ((await sampleLocal(landSources, cs[i], log)) ?? 0) === 0)
+    ) {
+      results[i] = ocean;
+
+      if (usedSources) {
+        for (const src of oceanSources) {
+          mergeCredits(usedSources, src.name, src.attributions);
+        }
+      }
     }
   }
 
