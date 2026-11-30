@@ -145,8 +145,8 @@
   },
   "BDGEx_ctm_multi": {
     "v": 3,
-    "status": "error",
-    "cors": false,
+    "status": 200,
+    "cors": true,
     "scales": []
   },
   "BGT_standaardvisualisatie_WMTS": {
@@ -800,9 +800,10 @@
   },
   "DVRPC_2025_BurlingtonNJ": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": false,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "DVRPC_2025_ChesterPA": {
     "v": 3,
@@ -1367,9 +1368,10 @@
   },
   "Geodatastyrelsen_Cadastral_Parcels_INSPIRE": {
     "v": 3,
-    "status": 200,
+    "status": 401,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "Geolittoral-Orthophotos2000": {
     "v": 3,
@@ -1595,94 +1597,81 @@
   },
   "Hessen-ALKIS": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "Hessen-DOP20": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "Hessen-DTK": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "Hessen-WebAtlas": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "IBGE_BC250_Aglomerado_Rural": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Gerador_Eletrica": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Municipio": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Pista_Pouso": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Rios_Drenagem": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Rodoviario": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "IBGE_BC250_Terra_Indegina": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "IBGE_BC250_Uso_Sustentavel": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "IBGE_BC250_Villa": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "ICGC-orto": {
     "v": 3,
@@ -1963,13 +1952,19 @@
   "LSA-DOP20": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "LSA-DVG": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
+    "scales": []
+  },
+  "LV_ADDRESSES": {
+    "v": 3,
+    "status": "error",
+    "cors": false,
     "scales": []
   },
   "LV_CADASTRAL": {
@@ -2008,7 +2003,25 @@
     "cors": false,
     "scales": []
   },
+  "LV_ORTOFOTO_C7": {
+    "v": 3,
+    "status": "error",
+    "cors": false,
+    "scales": []
+  },
+  "LV_ORTOFOTO_C8": {
+    "v": 3,
+    "status": "error",
+    "cors": false,
+    "scales": []
+  },
   "LV_TERRAIN_LIDAR_LGIA": {
+    "v": 3,
+    "status": "error",
+    "cors": false,
+    "scales": []
+  },
+  "LV_TERRAIN_LIDAR_LGIA_2": {
     "v": 3,
     "status": "error",
     "cors": false,
@@ -2153,6 +2166,54 @@
     "scales": []
   },
   "Maine_2021": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Rangeley_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Sanford_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Skowhegan_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_SouthPortland_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Wells_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Weston_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Wilton_2022": {
+    "v": 3,
+    "status": 404,
+    "cors": true,
+    "scales": []
+  },
+  "Maine_Windham_2022": {
     "v": 3,
     "status": 404,
     "cors": true,
@@ -2364,9 +2425,10 @@
   },
   "NC_Latest_Ortho_Natural": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "NH_2021_2022_6in_CIR": {
     "v": 3,
@@ -2515,14 +2577,15 @@
   "NRCan-HRDEM-DSM": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "NRCan-HRDEM-DTM": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "NSW_DCS_SS_HAPE_Imagery_1943": {
     "v": 3,
@@ -2856,38 +2919,33 @@
   },
   "ORTOS_DGRF_2004_06": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "ORTOS_DGT_2014_15": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "ORTOS_DGT_2018_WMS": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "ORTOS_DGT_2021_RGB": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "ORTOS_DGT_2025_RGB": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "OSIP": {
     "v": 3,
@@ -4123,15 +4181,17 @@
   },
   "Vicmap-address_no": {
     "v": 3,
-    "status": 200,
+    "status": 504,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "Vicmap-property_view": {
     "v": 3,
-    "status": 200,
+    "status": 504,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "Volusia_Ortho_2021": {
     "v": 3,
@@ -4303,10 +4363,9 @@
   },
   "brazos_county_2019_wms": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "caparea_2019_wms": {
     "v": 3,
@@ -4406,15 +4465,17 @@
   },
   "fm:at-geosphere-geofast-50": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:at-geosphere-geology-50": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:at-geosphere-geology-500": {
     "v": 3,
@@ -4424,15 +4485,17 @@
   },
   "fm:at-geosphere-geology-hist-500": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:at-geosphere-geology-hist-75": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:at-geosphere-landslides": {
     "v": 3,
@@ -4748,9 +4811,10 @@
   },
   "fm:be-bru-ortho-1935": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:be-bru-ortho-1953": {
     "v": 3,
@@ -4760,9 +4824,10 @@
   },
   "fm:be-bru-ortho-1971": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:be-vl-access-forests": {
     "v": 3,
@@ -5450,24 +5515,21 @@
   },
   "fm:de-bgr-buek200": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:de-bgr-gk1000": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:de-bgr-guek250": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:de-bkg-corine-5ha": {
     "v": 3,
@@ -5478,7 +5540,7 @@
   "fm:de-bkg-dtk100": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "fm:de-bkg-dtk250": {
@@ -5645,7 +5707,7 @@
   },
   "fm:de-by-lawinenstriche": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
@@ -5693,10 +5755,9 @@
   },
   "fm:de-he-dop-cir": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:de-he-grossherzogtum-hessen": {
     "v": 3,
@@ -5911,7 +5972,7 @@
   "fm:de-st-dtk25": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:de-st-subrosion-hazard": {
@@ -5940,10 +6001,9 @@
   },
   "fm:fr-bd-foret": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-brgm-geol1m": {
     "v": 3,
@@ -5953,17 +6013,15 @@
   },
   "fm:fr-brgm-geol250": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-brgm-geol50": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-brgm-geol50-harmonisee": {
     "v": 3,
@@ -5985,10 +6043,9 @@
   },
   "fm:fr-clc-2018": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-debroussaillement": {
     "v": 3,
@@ -6106,7 +6163,7 @@
   },
   "fm:fr-ign-dfci": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
@@ -6148,10 +6205,9 @@
   },
   "fm:fr-ign-plan": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-ign-plan-hd": {
     "v": 3,
@@ -6167,10 +6223,9 @@
   },
   "fm:fr-ign-relief-bdalti": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-ign-rpg": {
     "v": 3,
@@ -6228,10 +6283,9 @@
   },
   "fm:fr-inpn-pnr": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-inpn-rnn": {
     "v": 3,
@@ -6259,10 +6313,9 @@
   },
   "fm:fr-inpn-znieff2": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-inpn-zps": {
     "v": 3,
@@ -6272,10 +6325,9 @@
   },
   "fm:fr-inrae-sols": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-onf-forets-publiques": {
     "v": 3,
@@ -6297,10 +6349,9 @@
   },
   "fm:fr-ortho-1980-1995": {
     "v": 3,
-    "status": 400,
+    "status": 404,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-ortho-coast2000": {
     "v": 3,
@@ -6310,10 +6361,9 @@
   },
   "fm:fr-ortho-irc": {
     "v": 3,
-    "status": 400,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "fm:fr-petzl-rando-hivernale": {
     "v": 3,
@@ -6569,9 +6619,10 @@
   },
   "fm:it-ispra-geology-25k": {
     "v": 3,
-    "status": 200,
+    "status": 502,
     "cors": false,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "fm:it-ispra-iffi-landslides": {
     "v": 3,
@@ -6601,8 +6652,7 @@
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-16"
+    "scales": []
   },
   "fm:it-piemonte-protected-natura2000": {
     "v": 3,
@@ -7609,385 +7659,385 @@
   },
   "os1ed_6inch_antrim": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_armagh": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_carlow": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_cavan": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_clare": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_cork": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_derry": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_donegal": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_down": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_dublin": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_fermanagh": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_galway": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_kerry": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_kildare": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_kilkenny": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_laois": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_leitrim": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_limerick": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_longford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_louth": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_mayo": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_meath": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_monaghan": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_offaly": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_roscommon": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_sligo": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_tipperary": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_tyrone": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_waterford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_westmeath": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_wexford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os1ed_6inch_wicklow": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_antrim": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_armagh": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_carlow": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_cavan": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_clare": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_cork": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_derry": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_donegal": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_down": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_dublin": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_fermanagh": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_galway": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_kerry": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_kildare": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_kilkenny": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_laois": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_leitrim": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_limerick": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_longford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_louth": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_mayo": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_meath": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_monaghan": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_offaly": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_roscommon": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_sligo": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_tipperary": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_tyrone": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_waterford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_westmeath": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_wexford": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
   "os2ed_6inch_wicklow": {
     "v": 3,
-    "status": 404,
+    "status": 200,
     "cors": true,
     "scales": []
   },
@@ -8377,9 +8427,10 @@
   },
   "osmim-imagicode-LC81730602015040LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "osmim-imagicode-LC81800982013291LGN00": {
     "v": 3,
@@ -8413,9 +8464,10 @@
   },
   "osmim-imagicode-LC82100502015347LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "osmim-imagicode-LC82100972015347LGN00": {
     "v": 3,
@@ -9085,15 +9137,17 @@
   },
   "rs-osm-official-cyr": {
     "v": 3,
-    "status": 200,
+    "status": 403,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "rs-osm-official-lat": {
     "v": 3,
-    "status": 200,
+    "status": 403,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-11-30"
   },
   "rs-rgz-ar": {
     "v": 3,
@@ -9193,21 +9247,20 @@
   },
   "trafikverket-baninfo": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "trafikverket-vagnat": {
     "v": 3,
-    "status": "error",
+    "status": "not an image",
     "cors": true,
     "scales": [],
     "failingSince": "2026-11-23"
   },
   "trafikverket-vagnat-extra": {
     "v": 3,
-    "status": "error",
+    "status": "not an image",
     "cors": true,
     "scales": [],
     "failingSince": "2026-11-23"
