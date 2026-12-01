@@ -356,6 +356,24 @@ test('loadElevationSources: reads directories in name order', (t) => {
   assert.deepEqual(warnings, []);
 });
 
+test('loadElevationSources: a shading-only dataset is skipped quietly', (t) => {
+  const { root, add } = datasets(t);
+
+  add('990-gedtm30');
+
+  const band = join(root, '991-gedtm30-z12');
+
+  mkdirSync(band);
+  writeFileSync(join(band, 'source.json'), '{ "shadingOnly": true }');
+
+  assert.deepEqual(
+    loadElevationSources(root, () => {
+      throw new Error('should not warn');
+    }).map((s) => s.name),
+    ['gedtm30'],
+  );
+});
+
 test('loadElevationSources: a bad source.json is skipped, not thrown', (t) => {
   // This runs during module evaluation, so a throw would take the whole API
   // down over one malformed file dropped into the directory.

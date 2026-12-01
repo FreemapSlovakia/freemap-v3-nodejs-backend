@@ -54,6 +54,16 @@ test('composeCredits: no OSM where the dictionary names none, fallback last', ()
   );
 });
 
+test('composeCredits: a dataset of the global model ranks as it does', () => {
+  assert.deepEqual(
+    composeCredits(['shading:gedtm30_z12', 'shading:se'], {
+      'shading:gedtm30_z12': [{ title: 'GEDTM30' }],
+      'shading:se': [{ title: 'Lantmäteriet' }],
+    }),
+    ['©\xa0Freemap Slovakia', 'Lantmäteriet', 'GEDTM30'],
+  );
+});
+
 test('TileCodeCollector: widening to every dataset adds no OSM either', () => {
   const collector = new TileCodeCollector();
 

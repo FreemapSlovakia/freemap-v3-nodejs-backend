@@ -35,12 +35,17 @@ export async function fetchLicenses(url: string): Promise<LicenseDict> {
   return LicenseDictSchema.parse(await res.json());
 }
 
-// The renderer keys its global model `_`; terrain-tiles by its own id.
+// The renderer keys its global model `_`; terrain-tiles by dataset id, whose
+// model is up to the first `-` or `_` (`gedtm30_z12`).
 const GLOBAL_KEYS = new Set(['_', 'gedtm30']);
+
+function isGlobal(id: string): boolean {
+  return GLOBAL_KEYS.has(id) || GLOBAL_KEYS.has(id.split(/[-_]/)[0]);
+}
 
 /** Where a key sits in the line, as the renderer's burnt-in credit ranks it. */
 function rank(key: string): number {
-  return key === OSM ? 0 : GLOBAL_KEYS.has(key.split(':')[1] ?? '') ? 2 : 1;
+  return key === OSM ? 0 : isGlobal(key.split(':')[1] ?? '') ? 2 : 1;
 }
 
 function collationKey(title: string): string {

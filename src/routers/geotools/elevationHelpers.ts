@@ -133,7 +133,8 @@ const RASTER_FILES = ['source.vrt', 'source.tif'];
  *
  * A subdirectory counts as a source only if it holds a `source.json`; anything
  * else — a half-finished download, a scratch folder, the SRTM tile cache — is
- * ignored rather than silently changing what the API serves.
+ * ignored rather than silently changing what the API serves. One whose
+ * `source.json` says `"shadingOnly": true` is skipped too.
  *
  *     { "attributions": [{ "name": "Bayerische Vermessungsverwaltung: DGM1 1 m" }] }
  *
@@ -191,13 +192,24 @@ export function loadElevationSources(
     }
 
     try {
-      sources.push(parseSourceJson(raw, dirPath));
+      if (!isShadingOnly(raw)) {
+        sources.push(parseSourceJson(raw, dirPath));
+      }
     } catch (err) {
       warn(`Ignoring ${dirPath}`, err);
     }
   }
 
   return sources;
+}
+
+// A dataset for terrain-tiles alone, whose heights another source holds.
+function isShadingOnly(raw: string): boolean {
+  try {
+    return JSON.parse(raw)?.shadingOnly === true;
+  } catch {
+    return false; // parseSourceJson reports it
+  }
 }
 
 /** Parse one `source.json`, resolving its raster against its own directory. */
