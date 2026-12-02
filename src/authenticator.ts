@@ -62,6 +62,7 @@ export function authenticator(
     let authToken = Array.isArray(ctx.query.authToken)
       ? ctx.query.authToken[0]
       : ctx.query.authToken; // used in websockets
+    // TODO accept it only on WebSocket upgrades: an app token in a URL lands in access logs
 
     if (!authToken) {
       const ah = ctx.get('Authorization');

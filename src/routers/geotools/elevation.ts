@@ -308,12 +308,12 @@ export function attachElevationHandler(router: RouterInstance) {
     },
   });
 
-  router.get('/elevation', authenticator(false), compute);
+  router.get('/elevation', authenticator(false, 'elevation:read'), compute);
 
   router.post(
     '/elevation',
     acceptValidator('application/json'),
-    authenticator(false),
+    authenticator(false, 'elevation:read'),
     compute,
   );
 

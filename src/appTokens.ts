@@ -24,6 +24,8 @@ export const AppTokenScopeSchema = z
     'tiles:outdoor',
     'tiles:shading',
     'tiles:aerial',
+    // /geotools/elevation, high-precision with premium.
+    'elevation:read',
     'users:read',
     'users:write',
   ])
