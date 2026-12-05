@@ -70,4 +70,10 @@ export const EVENT_FILTER_TEXTS: Record<MailLang, EventFilterTexts> = {
     more: (k) => `…et ${k} de plus`,
     stop: 'Arrêter les e-mails pour ce filtre',
   },
+  es: {
+    subject: (n) => `Eventos para «${n}»`,
+    intro: (n) => `Eventos que ahora coinciden con su filtro guardado ${n}:`,
+    more: (k) => `…y ${k} más`,
+    stop: 'Dejar de recibir correos de este filtro',
+  },
 };

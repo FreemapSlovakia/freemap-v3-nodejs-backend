@@ -172,6 +172,21 @@ const translations: Record<string, Translation> = {
         'Veuillez réessayer plus tard ou contacter l’assistance si le problème persiste.',
     },
   },
+  es: {
+    success: {
+      subject: 'Descarga del mapa de Freemap',
+      body: 'Su mapa está listo para descargar en {URL} durante 24 horas.',
+      credits:
+        'Fuentes: mantenga esta atribución dondequiera que comparta o publique el mapa:',
+    },
+    error: {
+      subject: 'Error en la descarga del mapa de Freemap',
+      body:
+        'Se ha producido un error al descargar su mapa. ' +
+        'Sus créditos se han reembolsado. ' +
+        'Vuelva a intentarlo más tarde o póngase en contacto con el soporte si el problema persiste.',
+    },
+  },
 };
 
 const PositionSchema = z.tuple([

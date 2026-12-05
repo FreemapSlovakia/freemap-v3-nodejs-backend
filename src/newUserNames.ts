@@ -10,6 +10,7 @@ export const NEW_USER_NAMES: Record<string, string> = {
   it: 'Utente Freemap',
   pl: 'Użytkownik Freemap',
   sl: 'Uporabnik Freemap',
+  es: 'Usuario de Freemap',
 };
 
 const PLACEHOLDERS = new Set(Object.values(NEW_USER_NAMES));

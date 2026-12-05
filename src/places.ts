@@ -27,6 +27,7 @@ const HOME_NAMES: Record<string, string> = {
   pl: 'Dom',
   sl: 'Dom',
   fr: 'Domicile',
+  es: 'Casa',
 };
 
 /**

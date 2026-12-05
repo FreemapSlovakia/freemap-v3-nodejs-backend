@@ -154,6 +154,21 @@ export const emailCodeTranslations: Record<string, EmailCodeTranslation> = {
     },
     ignore: 'Če je niste zahtevali, to sporočilo prezrite.',
   },
+  es: {
+    subject: {
+      login: 'Código de inicio de sesión de Freemap',
+      change: 'Código de confirmación del correo electrónico de Freemap',
+    },
+    code: (code) =>
+      `Su código es ${code}. Es válido durante ${CODE_TTL_MINUTES} minutos.`,
+    notes: {
+      newAccount:
+        'Ninguna cuenta de Freemap ha confirmado todavía esta dirección, así que al iniciar sesión con este código se crea una cuenta nueva. Si ya tiene una cuenta en la que inicia sesión de otra forma (por ejemplo, con Google), inicie sesión en ella y confirme esta dirección en su cuenta.',
+      joins:
+        'Alguien con la sesión iniciada en una cuenta de Freemap ha pedido confirmar esta dirección para esa cuenta, pero otra cuenta de Freemap ya la ha confirmado. Al introducir el código, ambas cuentas se fusionan: los mapas, fotos, compras y métodos de inicio de sesión de las dos pasan a la más antigua. Introdúzcalo solo si ambas cuentas son suyas, y no comparta este código con nadie.',
+    },
+    ignore: 'Si no lo ha solicitado, ignore este correo electrónico.',
+  },
 };
 
 // Stands in for the code while its sentence is escaped; a private-use char

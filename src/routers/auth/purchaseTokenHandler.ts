@@ -109,6 +109,16 @@ const translations: Record<string, Translation> = {
       description: 'Achat de {} crédits Freemap.sk',
     },
   },
+  es: {
+    premium: {
+      title: 'Acceso premium a Freemap.sk',
+      description: 'Acceso premium a Freemap.sk durante 1 año',
+    },
+    credits: {
+      title: 'Créditos de Freemap.sk',
+      description: 'Compra de {} créditos de Freemap.sk',
+    },
+  },
 };
 
 const BodySchema = z.union([

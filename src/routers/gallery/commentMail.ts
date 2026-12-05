@@ -30,6 +30,8 @@ export const MESSAGES: Record<MailLang, (p: Parts, own: boolean) => string> = {
     `Uporabnik ${name} je dodal komentar k ${own ? 'vaši ' : ''}fotografiji ${title}na ${url}:`,
   fr: ({ name, title, url }, own) =>
     `L'utilisateur ${name} a commenté ${own ? 'votre' : 'une'} photo ${title}sur ${url} :`,
+  es: ({ name, title, url }, own) =>
+    `El usuario ${name} ha comentado ${own ? 'su' : 'una'} foto ${title}en ${url}:`,
 };
 
 /**
@@ -63,6 +65,7 @@ export async function sendCommentMail(opts: {
     pl: `Komentarz do zdjęcia na ${webUrl}`,
     sl: `Komentar k fotografiji na ${webUrl}`,
     fr: `Commentaire sur une photo sur ${webUrl}`,
+    es: `Comentario de una foto en ${webUrl}`,
   };
 
   const lang = mailLang(recipient.language);

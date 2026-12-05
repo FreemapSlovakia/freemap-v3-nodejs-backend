@@ -15,6 +15,7 @@ export const MAIL_LANGS = [
   'pl',
   'sl',
   'fr',
+  'es',
 ] as const;
 
 export type MailLang = (typeof MAIL_LANGS)[number];
@@ -234,6 +235,27 @@ const TEXTS: Record<MailLang, Texts> = {
     stopEvent: 'Ne plus recevoir d’e-mails sur cet événement',
     stopPhoto: 'Ne plus recevoir d’e-mails sur cette photo',
     settings: 'Paramètres des e-mails',
+  },
+  es: {
+    commentSubject: (t) => `Nuevo comentario en el evento «${t}»`,
+    quote: (t) => `«${t}»`,
+    commentIntro: (n, t, own) =>
+      `Nuevo comentario de ${n} en ${own ? 'su evento' : 'el evento'} ${t}:`,
+    goingSubject: (n, t) => `${n} asistirá a su evento «${t}»`,
+    goingBody: (n, t, c) =>
+      `${n} asistirá a su evento ${t}. Participantes: ${c}.`,
+    changedSubject: (t) => `El evento «${t}» ha cambiado`,
+    changedIntro: (t) => `El evento ${t} ha cambiado:`,
+    start: 'Inicio',
+    end: 'Fin',
+    moved: 'El punto de salida se ha movido.',
+    deletedSubject: (t) => `El evento «${t}» se ha eliminado`,
+    deletedBody: (t, w) =>
+      `El evento ${t} (${w}) se ha eliminado y ya no aparece en el mapa.`,
+    event: 'Evento',
+    stopEvent: 'Dejar de recibir correos sobre este evento',
+    stopPhoto: 'Dejar de recibir correos sobre esta foto',
+    settings: 'Configuración de correo electrónico',
   },
 };
 
