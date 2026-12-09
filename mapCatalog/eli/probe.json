@@ -163,9 +163,10 @@
   },
   "Baden_Wuerttemberg-DOP20": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Baker_Ortho_2020": {
     "v": 3,
@@ -295,33 +296,38 @@
   },
   "Bologna-Orthophoto-2017": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Bologna-Orthophoto-2022": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Bologna-Orthophoto-2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Bologna-Orthophoto-2025": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Bologna-Orthophoto-2026": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Bordeaux_2012": {
     "v": 3,
@@ -793,50 +799,47 @@
   },
   "DVRPC_2025_BucksPA": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "DVRPC_2025_BurlingtonNJ": {
     "v": 3,
-    "status": "error",
-    "cors": false,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "status": 200,
+    "cors": true,
+    "scales": []
   },
   "DVRPC_2025_ChesterPA": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "DVRPC_2025_GloucestorNJ": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "DVRPC_2025_MercerNJ": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "DV_DHMV_II_HILL_25cm": {
     "v": 3,
-    "status": 200,
+    "status": 400,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "DV_DHMV_II_SVF_25cm": {
     "v": 3,
-    "status": 200,
+    "status": 400,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "DV_GRB": {
     "v": 3,
@@ -1952,13 +1955,13 @@
   "LSA-DOP20": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "LSA-DVG": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "LV_ADDRESSES": {
@@ -2119,15 +2122,17 @@
   },
   "Ludwigshafen-2019": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Ludwigshafen-2022": {
     "v": 3,
-    "status": 404,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "MDT2M_LITORAL_2014_15": {
     "v": 3,
@@ -2149,9 +2154,10 @@
   },
   "MRCOG_Ortho_2020": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Maaamet-Estonia_Cadastre": {
     "v": 3,
@@ -2425,10 +2431,9 @@
   },
   "NC_Latest_Ortho_Natural": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "NH_2021_2022_6in_CIR": {
     "v": 3,
@@ -2577,15 +2582,14 @@
   "NRCan-HRDEM-DSM": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "NRCan-HRDEM-DTM": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "NSW_DCS_SS_HAPE_Imagery_1943": {
     "v": 3,
@@ -3351,9 +3355,10 @@
   },
   "SP_Itu_-_Eixos": {
     "v": 3,
-    "status": 404,
+    "status": "error",
     "cors": false,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "Saarland-DOP20": {
     "v": 3,
@@ -3364,9 +3369,8 @@
   "Sacramento_CA_2022": {
     "v": 3,
     "status": 403,
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "cors": false,
+    "scales": []
   },
   "Saint_Johns_Basemap": {
     "v": 3,
@@ -3778,10 +3782,9 @@
   },
   "Stratmap20_NCCIR_CapArea_McLennan": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "Stuttgart-latest": {
     "v": 3,
@@ -4181,17 +4184,15 @@
   },
   "Vicmap-address_no": {
     "v": 3,
-    "status": 504,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "Vicmap-property_view": {
     "v": 3,
-    "status": 504,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "Volusia_Ortho_2021": {
     "v": 3,
@@ -4805,16 +4806,16 @@
   },
   "fm:be-bru-nature": {
     "v": 3,
-    "status": 200,
-    "cors": true,
-    "scales": []
-  },
-  "fm:be-bru-ortho-1935": {
-    "v": 3,
     "status": "not an image",
     "cors": true,
     "scales": [],
-    "failingSince": "2026-11-30"
+    "failingSince": "2026-12-07"
+  },
+  "fm:be-bru-ortho-1935": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
   },
   "fm:be-bru-ortho-1953": {
     "v": 3,
@@ -4824,10 +4825,9 @@
   },
   "fm:be-bru-ortho-1971": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "fm:be-vl-access-forests": {
     "v": 3,
@@ -5701,7 +5701,7 @@
   },
   "fm:de-by-landslide-hints": {
     "v": 3,
-    "status": 200,
+    "status": 404,
     "cors": true,
     "scales": []
   },
@@ -5731,7 +5731,7 @@
   },
   "fm:de-by-rockfall-hints": {
     "v": 3,
-    "status": 200,
+    "status": 404,
     "cors": true,
     "scales": []
   },
@@ -5972,7 +5972,7 @@
   "fm:de-st-dtk25": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "fm:de-st-subrosion-hazard": {
@@ -6771,7 +6771,7 @@
   "fm:pl-gugik-soil-agri": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:pl-gugik-topo": {
@@ -6782,61 +6782,61 @@
   },
   "fm:si-arso-bear-habitat": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-ecologically-important-areas": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-natura2000": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-natural-values": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-precipitation": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-protected-areas": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-seismic-hazard": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-snow-cover-days": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-temperature": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "fm:si-arso-wind-50m": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
@@ -6998,9 +6998,10 @@
   },
   "fr.orthohr.2015": {
     "v": 3,
-    "status": 200,
+    "status": 502,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-07"
   },
   "fr.orthohr.2016": {
     "v": 3,
@@ -7383,9 +7384,8 @@
   "kystverket-navigasjon": {
     "v": 3,
     "status": "error",
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "cors": false,
+    "scales": []
   },
   "lu.geoportail.opendata.basemap": {
     "v": 3,
@@ -8427,10 +8427,9 @@
   },
   "osmim-imagicode-LC81730602015040LGN00": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "osmim-imagicode-LC81800982013291LGN00": {
     "v": 3,
@@ -8464,10 +8463,9 @@
   },
   "osmim-imagicode-LC82100502015347LGN00": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-30"
+    "scales": []
   },
   "osmim-imagicode-LC82100972015347LGN00": {
     "v": 3,
@@ -9255,15 +9253,13 @@
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "trafikverket-vagnat-extra": {
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-11-23"
+    "scales": []
   },
   "turku-orto": {
     "v": 3,
