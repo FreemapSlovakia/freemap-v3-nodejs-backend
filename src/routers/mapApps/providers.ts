@@ -89,16 +89,6 @@ export const PROVIDERS: Provider[] = [
     attribution: LLS_ATTRIBUTION,
   },
   {
-    id: 846005,
-    mode: 'DMP1 hillshading',
-    url: 'https://dmp1-shading.tiles.freemap.sk/{z}/{x}/{y}.jpg',
-    minZoom: 0,
-    maxZoom: 18,
-    countries: 'Slovakia',
-    usage: 'aero',
-    attribution: LLS_ATTRIBUTION,
-  },
-  {
     id: 846006,
     mode: 'Orthophoto',
     url: 'https://ortofoto.tiles.freemap.sk/{z}/{x}/{y}.jpg',

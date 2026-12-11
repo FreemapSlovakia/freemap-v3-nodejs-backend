@@ -176,14 +176,6 @@ export const downloadableMaps: DownloadableMap[] = [
     attribution: 'map: © Freemap Slovakia, data: DMR 5.0: © ÚGKK SR',
   },
   {
-    type: '6',
-    url: 'https://dmp1-shading.tiles.freemap.sk/{z}/{x}/{y}.jpg',
-    minZoom: 0,
-    maxNativeZoom: 18,
-    creditsPerMTile: 1000,
-    attribution: 'map: © Freemap Slovakia, data: DMP 1.0: © ÚGKK SR',
-  },
-  {
     type: 'l1',
     url: 'https://nlc.tiles.freemap.sk/{z}/{x}/{y}.png',
     tileFormat: 'png',

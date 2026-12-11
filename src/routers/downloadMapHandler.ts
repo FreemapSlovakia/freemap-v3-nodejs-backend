@@ -230,6 +230,9 @@ const DownloadBodySchema = z.strictObject({
     .strictObject({
       spec: z.string().nonempty().max(8000),
       opaque: z.boolean(),
+      // the surface model alone, or with the terrain model elsewhere; absent,
+      // the terrain model
+      model: z.enum(['dsm', 'dsm-dtm']).optional(),
     })
     .optional(),
 });
@@ -339,7 +342,7 @@ export function attachDownloadMapHandler(router: RouterInstance) {
     const map: DownloadableMap = body.shading
       ? {
           ...listed,
-          url: `${listed.url}?format=${shadingFormat}&shading=${encodeURIComponent(body.shading.spec)}`,
+          url: `${modelUrl(listed.url, body.shading.model)}?format=${shadingFormat}&shading=${encodeURIComponent(body.shading.spec)}`,
           overlay: !body.shading.opaque,
           tileFormat: shadingFormat,
         }
@@ -795,4 +798,9 @@ export function* calculateTiles(
       }
     }
   }
+}
+
+/** terrain-tiles' route for the model: its name ahead of the shading's. */
+function modelUrl(url: string, model: 'dsm' | 'dsm-dtm' | undefined) {
+  return model ? url.replace('/hillshade/', `/${model}/hillshade/`) : url;
 }
