@@ -8,6 +8,12 @@ import {
   sendBinary,
 } from './getPicturesHandler.js';
 import { encodePointTile, type MvtPoint, tileBBox, toTile } from './mvt.js';
+import {
+  rankOf,
+  THIN_BELOW_ZOOM,
+  THIN_ORDERS,
+  thinPoints,
+} from './thinPoints.js';
 
 // Points within this share of a tile's side past its edges, so a dot crossing
 // one is drawn whole.
@@ -31,6 +37,8 @@ const TileQuerySchema = z.object({
     (v) => (Array.isArray(v) ? v : v ? [v] : undefined),
     z.array(z.enum(POINT_FIELDS)).optional(),
   ),
+  // Asked for: one point per few pixels, the one drawn on top in this order.
+  thin: z.enum(THIN_ORDERS).optional(),
 });
 
 const TileParamsSchema = z
@@ -75,6 +83,8 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
 
       const bbox = tileBBox(zoom, x, y, BUFFER);
 
+      const thin = zoom < THIN_BELOW_ZOOM ? filter.thin : undefined;
+
       // TODO in a dense area the Wikimedia arm's cap returns a different subset
       // per tile, so a dot in one tile's buffer may be missing from the next.
       const pictures = await bboxPictures(
@@ -83,15 +93,35 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
           ...filter,
           by: 'bbox',
           bbox: [...bbox],
-          fields: filter.fields,
+          // The id breaks ties between photos ranked alike.
+          fields: thin ? [...(filter.fields ?? []), 'id'] : filter.fields,
         },
         true,
         true,
       );
 
-      const points: MvtPoint[] = pictures.map((picture) => {
+      const placed = pictures.map((picture) => {
         const [tx, ty] = toTile(picture.lon, picture.lat, zoom, x, y);
 
+        return { picture, x: tx, y: ty };
+      });
+
+      const rank = thin && rankOf(thin, ctx.state.user?.id);
+
+      const kept = rank
+        ? thinPoints(
+            placed,
+            ({ picture }) =>
+              rank({
+                ...picture,
+                takenAt: numberOrUndefined(picture.takenAt),
+                createdAt: numberOrUndefined(picture.createdAt),
+              }),
+            ({ picture }) => [picture.source, picture.id ?? 0],
+          )
+        : placed;
+
+      const points: MvtPoint[] = kept.map(({ picture, x: tx, y: ty }) => {
         return {
           x: tx,
           y: ty,
