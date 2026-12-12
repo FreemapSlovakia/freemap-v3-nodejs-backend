@@ -5,6 +5,7 @@ import { attachGetAllPictureUsers } from './getAllUsersHandler.js';
 import { attachGetPictureHandler } from './getPictureHandler.js';
 import { attachGetPictureImageHandler } from './getPictureImageHandler.js';
 import { attachGetPicturesHandler } from './getPicturesHandler.js';
+import { attachGetPictureTileHandler } from './getPictureTileHandler.js';
 import { attachGetStatsHandler } from './getStatsHandler.js';
 import { attachPictureCommentHandlers } from './pictureCommentHandlers.js';
 import { attachPostPictureCommentHandler } from './postPictureCommentHandler.js';
@@ -15,6 +16,7 @@ import { attachPutPictureHandler } from './putPictureHandler.js';
 const router = new Router();
 
 attachGetPicturesHandler(router);
+attachGetPictureTileHandler(router);
 attachGetPictureHandler(router);
 attachGetPictureImageHandler(router);
 attachPostPictureHandler(router);

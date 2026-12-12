@@ -43,7 +43,7 @@ const booleanParam = z
   .pipe(z.boolean())
   .optional();
 
-const CommonQuerySchema = z.object({
+export const CommonQuerySchema = z.object({
   userId: z.preprocess(
     (v) => (Array.isArray(v) ? v : v ? [v] : undefined),
     z.array(z.coerce.number().int().positive()).optional(),
@@ -104,6 +104,8 @@ const fieldValues = [
   'license',
   'lastCommentedAt',
 ] as const;
+
+export type BBoxQuery = z.infer<typeof BBoxQuerySchema>;
 
 const BBoxQuerySchema = CommonQuerySchema.extend({
   by: z.literal('bbox'),
@@ -260,6 +262,99 @@ function ratingRangeConds(ratingFrom?: number, ratingTo?: number): Sql[] {
   }
 
   return c;
+}
+
+export type PictureFilter = z.infer<typeof CommonQuerySchema>;
+
+export type BBox = [
+  minLon: number,
+  minLat: number,
+  maxLon: number,
+  maxLat: number,
+];
+
+const bboxCond = ([minLon, minLat, maxLon, maxLat]: BBox) =>
+  sql`MBRContains(ST_GeomFromText(${`LINESTRING(${minLon} ${minLat}, ${maxLon} ${maxLat})`}, 4326), location)`;
+
+/**
+ * Our own photos in `bbox` matching the filter, as `select` and `tail` (ORDER,
+ * LIMIT) shape it. `userIds` are the filter's, merged; `viewer` sees the
+ * private photos: all of them, or a user's own.
+ */
+function galleryBboxQuery(
+  f: PictureFilter,
+  bbox: BBox,
+  select: readonly string[],
+  { userIds, viewer }: { userIds: number[]; viewer: 'all' | number },
+  tail: Sql = empty,
+): Sql {
+  const { tag, tagId, tagMode, ratingFrom, ratingTo } = f;
+
+  const tags = tag ?? [];
+
+  const licenses = f.license ?? [];
+
+  const rated = ratingFrom != null || ratingTo != null;
+
+  const columns =
+    rated && !select.includes(ratingSubquery)
+      ? [...select, ratingSubquery]
+      : select;
+
+  return sql`SELECT ${raw(columns.join(','))}
+    FROM picture
+    ${tagFilterJoin(tags, tagId ?? [], tagMode)}
+    WHERE ${bboxCond(bbox)}
+    ${f.takenAtFrom ? sql`AND takenAt >= ${new Date(f.takenAtFrom)}` : empty}
+    ${f.takenAtTo ? sql`AND takenAt <= ${new Date(f.takenAtTo)}` : empty}
+    ${f.createdAtFrom ? sql`AND createdAt >= ${new Date(f.createdAtFrom)}` : empty}
+    ${f.createdAtTo ? sql`AND createdAt <= ${new Date(f.createdAtTo)}` : empty}
+    ${f.pano == null ? empty : sql`AND pano = ${f.pano}`}
+    ${f.premium == null ? empty : sql`AND premium = ${f.premium}`}
+    ${userIds.length > 0 ? sql`AND userId IN (${join(userIds)})` : empty}
+    ${licenses.length > 0 ? sql`AND license IN (${join(licenses)})` : empty}
+    ${
+      viewer === 'all'
+        ? empty
+        : sql`AND (picture.id NOT IN (${PRIVATE_PICTURE_IDS}) OR userId = ${viewer})`
+    }
+    ${tags.length === 0 && tag !== undefined ? raw('AND picture.id NOT IN (SELECT pictureId FROM pictureTag)') : empty}
+    ${ratingFrom == null ? empty : sql`HAVING rating >= ${ratingFrom}`}
+    ${
+      ratingTo == null
+        ? empty
+        : sql`${raw(ratingFrom == null ? 'HAVING' : 'AND')} rating <= ${ratingTo}`
+    }
+    ${tail}
+  `;
+}
+
+/** Wikimedia photos in `bbox` matching the filter, as `select` and `tail` shape it. */
+function wikimediaBboxQuery(
+  f: PictureFilter,
+  bbox: BBox,
+  select: readonly string[],
+  tail: Sql = empty,
+): Sql {
+  const conds = wikimediaColumnConds(f);
+
+  const ratingConds = ratingRangeConds(f.ratingFrom, f.ratingTo);
+
+  const columns = [
+    'ST_X(location) AS lon',
+    'ST_Y(location) AS lat',
+    ...select,
+    ...(ratingConds.length && !select.includes(wikimediaRatingSubquery)
+      ? [wikimediaRatingSubquery]
+      : []),
+  ];
+
+  return sql`SELECT ${raw(columns.join(', '))}
+    FROM wikimediaPicture
+    WHERE ${bboxCond(bbox)}
+    ${conds.length ? sql`AND ${join(conds, ' AND ')}` : empty}
+    ${ratingConds.length ? sql`HAVING ${join(ratingConds, ' AND ')}` : empty}
+    ${tail}`;
 }
 
 /** Serialize a DATE column for the wire: epoch seconds for protobuf, ISO string
@@ -474,30 +569,20 @@ async function byRadius(ctx: ParameterizedContext) {
     .map((row) => ({ id: row.id, source: row.source }));
 }
 
-async function byBbox(ctx: ParameterizedContext) {
-  let bboxQuery;
-
-  try {
-    bboxQuery = BBoxQuerySchema.parse(ctx.query);
-  } catch (err) {
-    ctx.throw(400, err as Error);
-  }
-
+/**
+ * Both sources' photos in a bbox as the query asks for them, merged, and
+ * ordered for the delta encoding unless `unordered`; dates as epoch seconds
+ * for a binary response, else ISO strings.
+ */
+export async function bboxPictures(
+  ctx: ParameterizedContext,
+  bboxQuery: BBoxQuery,
+  isProtobuf: boolean,
+  unordered = false,
+) {
   const {
-    bbox: [minLon, minLat, maxLon, maxLat],
+    bbox: [minLon = 0, minLat = 0, maxLon = 0, maxLat = 0],
     userId,
-    tag,
-    tagId,
-    tagMode,
-    ratingFrom,
-    ratingTo,
-    takenAtFrom,
-    takenAtTo,
-    createdAtFrom,
-    createdAtTo,
-    pano,
-    premium,
-    license,
     fields,
     sources,
     limit,
@@ -505,8 +590,6 @@ async function byBbox(ctx: ParameterizedContext) {
 
   const myUserId = ctx.state.user?.id ?? -1;
   const userIdArray = await withMergedUsers(userId || []);
-  const tagArray = tag || [];
-  const licenseArray = license || [];
 
   const includeGallery = sources.includes('gallery');
 
@@ -528,7 +611,8 @@ async function byBbox(ctx: ParameterizedContext) {
     sqlFields.push('premium');
   }
 
-  if (ratingFrom != null || ratingTo != null || fields?.includes('rating')) {
+  // The query adds it for a rating filter.
+  if (fields?.includes('rating')) {
     sqlFields.push(ratingSubquery);
   }
 
@@ -548,32 +632,20 @@ async function byBbox(ctx: ParameterizedContext) {
     );
   }
 
-  const query = sql`SELECT ${raw(sqlFields.join(','))}
-    FROM picture
-    ${tagFilterJoin(tagArray, tagId ?? [], tagMode)}
-    WHERE MBRContains(ST_GeomFromText(${`LINESTRING(${minLon} ${minLat}, ${maxLon} ${maxLat})`}, 4326), location)
-    ${takenAtFrom ? sql`AND takenAt >= ${new Date(takenAtFrom)}` : empty}
-    ${takenAtTo ? sql`AND takenAt <= ${new Date(takenAtTo)}` : empty}
-    ${createdAtFrom ? sql`AND createdAt >= ${new Date(createdAtFrom)}` : empty}
-    ${createdAtTo ? sql`AND createdAt <= ${new Date(createdAtTo)}` : empty}
-    ${pano == null ? empty : sql`AND pano = ${pano}`}
-    ${premium == null ? empty : sql`AND premium = ${premium}`}
-    ${userIdArray.length > 0 ? sql`AND userId IN (${join(userIdArray)})` : empty}
-    ${licenseArray.length > 0 ? sql`AND license IN (${join(licenseArray)})` : empty}
-    ${
-      hasRole(ctx.state.user, 'galleryModerator')
+  const query = galleryBboxQuery(
+    bboxQuery,
+    [minLon, minLat, maxLon, maxLat],
+    sqlFields,
+    {
+      userIds: userIdArray,
+      viewer: hasRole(ctx.state.user, 'galleryModerator') ? 'all' : myUserId,
+    },
+    limit != null
+      ? sql`ORDER BY CRC32(picture.id) LIMIT ${limit}`
+      : unordered
         ? empty
-        : sql`AND (picture.id NOT IN (${PRIVATE_PICTURE_IDS}) OR userId = ${myUserId})`
-    }
-    ${tagArray.length === 0 && tag !== undefined ? raw('AND picture.id NOT IN (SELECT pictureId FROM pictureTag)') : empty}
-    ${ratingFrom == null ? empty : sql`HAVING rating >= ${ratingFrom}`}
-    ${
-      ratingTo == null
-        ? empty
-        : sql`${raw(ratingFrom == null ? 'HAVING' : 'AND')} rating <= ${ratingTo}`
-    }
-    ${limit == null ? raw('ORDER BY lat, lon') : sql`ORDER BY CRC32(picture.id) LIMIT ${limit}`}
-  `;
+        : raw('ORDER BY lat, lon'),
+  );
 
   const rows = includeGallery
     ? BboxRowSchema.parse(await pool.query<unknown>(query))
@@ -582,10 +654,6 @@ async function byBbox(ctx: ParameterizedContext) {
   const getRating = fields?.includes('rating');
 
   const getHmac = fields?.includes('hmac');
-
-  const isProtobuf =
-    ctx.accepts('application/json', 'application/x-protobuf') ===
-    'application/x-protobuf';
 
   const galleryPictures = rows.map((row) =>
     Object.assign({}, row, {
@@ -637,26 +705,21 @@ async function byBbox(ctx: ParameterizedContext) {
     wmExtra.push('licenseId');
   }
 
-  const wmConds = wikimediaColumnConds(bboxQuery);
-
-  const wmRatingConds = ratingRangeConds(ratingFrom, ratingTo);
-
-  // The effective rating is needed for output (getRating) and/or to filter by
-  // the rating range.
-  if (getRating || wmRatingConds.length) {
+  // The effective rating for output; the query adds it for a rating filter.
+  if (getRating) {
     wmExtra.push(wikimediaRatingSubquery);
   }
 
   const wikimediaRows = includeWikimedia
     ? WikimediaBboxRowSchema.parse(
-        await pool.query<unknown>(sql`
-          SELECT pageId AS id, ST_X(location) AS lon, ST_Y(location) AS lat
-          ${wmExtra.length ? raw(`, ${wmExtra.join(', ')}`) : empty}
-          FROM wikimediaPicture
-          WHERE MBRContains(ST_GeomFromText(${`LINESTRING(${minLon} ${minLat}, ${maxLon} ${maxLat})`}, 4326), location)
-          ${wmConds.length ? sql`AND ${join(wmConds, ' AND ')}` : empty}
-          ${wmRatingConds.length ? sql`HAVING ${join(wmRatingConds, ' AND ')}` : empty}
-          LIMIT ${limit == null ? WIKIMEDIA_BBOX_LIMIT : Math.min(limit, WIKIMEDIA_BBOX_LIMIT)}`),
+        await pool.query<unknown>(
+          wikimediaBboxQuery(
+            bboxQuery,
+            [minLon, minLat, maxLon, maxLat],
+            ['pageId AS id', ...wmExtra],
+            sql`LIMIT ${limit == null ? WIKIMEDIA_BBOX_LIMIT : Math.min(limit, WIKIMEDIA_BBOX_LIMIT)}`,
+          ),
+        ),
       )
     : [];
 
@@ -691,9 +754,59 @@ async function byBbox(ctx: ParameterizedContext) {
   // Keep the merged stream ordered so protobuf delta-encoding stays compact
   // (the gallery arm is ORDER BY lat, lon unless capped; re-sort once merged
   // or sampled).
-  if (wikimediaPictures.length > 0 || limit != null) {
+  if (!unordered && (wikimediaPictures.length > 0 || limit != null)) {
     pictures.sort((a, b) => a.lat - b.lat || a.lon - b.lon);
   }
+
+  return pictures;
+}
+
+/** A binary body, compressed as the client accepts once worth it. */
+export async function sendBinary(
+  ctx: ParameterizedContext,
+  body: Buffer,
+  type: string,
+) {
+  let payload = body;
+
+  const encoding = ctx.acceptsEncodings('br', 'gzip', 'identity');
+
+  ctx.vary('Accept-Encoding');
+
+  if (payload.length >= 1024 && encoding && encoding !== 'identity') {
+    if (encoding === 'br') {
+      payload = await brotliCompressAsync(payload, {
+        params: {
+          [zlibConstants.BROTLI_PARAM_QUALITY]: 4,
+        },
+      });
+
+      ctx.set('Content-Encoding', 'br');
+    } else if (encoding === 'gzip') {
+      payload = await gzipAsync(payload);
+
+      ctx.set('Content-Encoding', 'gzip');
+    }
+  }
+
+  ctx.type = type;
+  ctx.body = payload;
+}
+
+async function byBbox(ctx: ParameterizedContext) {
+  let bboxQuery;
+
+  try {
+    bboxQuery = BBoxQuerySchema.parse(ctx.query);
+  } catch (err) {
+    ctx.throw(400, err as Error);
+  }
+
+  const isProtobuf =
+    ctx.accepts('application/json', 'application/x-protobuf') ===
+    'application/x-protobuf';
+
+  const pictures = await bboxPictures(ctx, bboxQuery, isProtobuf);
 
   if (!isProtobuf) {
     ctx.body = pictures;
@@ -722,30 +835,11 @@ async function byBbox(ctx: ParameterizedContext) {
     ctx.throw(500, err);
   }
 
-  let payload = Buffer.from(picturesResponseType.encode(body).finish());
-
-  const encoding = ctx.acceptsEncodings('br', 'gzip', 'identity');
-
-  ctx.vary('Accept-Encoding');
-
-  if (payload.length >= 1024 && encoding && encoding !== 'identity') {
-    if (encoding === 'br') {
-      payload = await brotliCompressAsync(payload, {
-        params: {
-          [zlibConstants.BROTLI_PARAM_QUALITY]: 4,
-        },
-      });
-
-      ctx.set('Content-Encoding', 'br');
-    } else if (encoding === 'gzip') {
-      payload = await gzipAsync(payload);
-
-      ctx.set('Content-Encoding', 'gzip');
-    }
-  }
-
-  ctx.type = 'application/x-protobuf';
-  ctx.body = payload;
+  await sendBinary(
+    ctx,
+    Buffer.from(picturesResponseType.encode(body).finish()),
+    'application/x-protobuf',
+  );
 }
 
 async function byOrder(ctx: ParameterizedContext) {
