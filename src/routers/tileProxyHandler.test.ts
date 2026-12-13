@@ -24,6 +24,14 @@ test('tileUrl: counts rows from the south for a TMS map', () => {
   assert.equal(tileUrl(map({ tms: true }), 3, 1, 2)?.pathname, '/3/1/5.png');
 });
 
+test('tileUrl: a denser scale after the URL, as the app spells it', () => {
+  assert.equal(
+    tileUrl(map({ url: 'https://t.example.com/{z}/{x}/{y}' }), 3, 1, 2, 2)
+      ?.href,
+    'https://t.example.com/3/1/2@2x',
+  );
+});
+
 test('tileUrl: protocol-relative as https', () => {
   assert.equal(
     tileUrl(map({ url: '//t.example.com/{z}/{x}/{y}.png' }), 1, 0, 0)?.href,

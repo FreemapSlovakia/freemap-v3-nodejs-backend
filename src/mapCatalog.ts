@@ -32,6 +32,8 @@ export type CatalogMap = {
     subdomains?: string | string[];
     /** A tile map counting rows from the south. */
     tms?: boolean;
+    /** Denser tiles a tile map serves, as `@2x` after its URL. */
+    extraScales?: number[];
     /** False for a tile map whose server sends no CORS, which is proxied. */
     cors?: boolean;
     layers?: string[];

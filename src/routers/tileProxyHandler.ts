@@ -28,21 +28,23 @@ export function imageType(body: Buffer): string | undefined {
 }
 
 /**
- * A catalog tile map's tile URL, `{s}` picked by the tile as Leaflet does; or
- * undefined where it can't be fetched (a token left unfilled, or what
- * `fetchable` refuses). The catalog rules check `subdomains`.
+ * A catalog tile map's tile URL, `{s}` picked by the tile as Leaflet does, at
+ * `scale` as the app's `withTileScale` spells it; or undefined where it can't
+ * be fetched (a token left unfilled, or what `fetchable` refuses). The catalog
+ * rules check `subdomains`.
  */
 export function tileUrl(
   map: CatalogMap,
   z: number,
   x: number,
   y: number,
+  scale = 1,
 ): URL | undefined {
   const { url, subdomains = 'abc', tms } = map.body;
 
   const hosts = [...subdomains];
 
-  const filled = url
+  const filled = (scale === 1 ? url : `${url}@${scale}x`)
     // Protocol-relative takes the page's, which is https.
     .replace(/^\/\//, 'https://')
     .replaceAll('{s}', hosts[(x + y) % hosts.length] ?? '')
@@ -65,14 +67,18 @@ const TileParamsSchema = z
   })
   .refine(({ z, x, y }) => x < 2 ** z && y < 2 ** z, 'tile out of range');
 
+const TileQuerySchema = z.object({
+  scale: z.coerce.number().positive().optional(),
+});
+
 export function attachTileProxyHandler(router: RouterInstance) {
   registerPath('/tile-proxy/{type}/{z}/{x}/{y}', {
     get: {
       summary: "A map library tile map's tile, for a server that sends no CORS",
       description:
-        "`type` is a catalog tile map's id; the tile URL comes from the catalog.",
+        "`type` is a catalog tile map's id; the tile URL comes from the catalog. `scale` is one of the map's `extraScales`.",
       tags: ['map-library'],
-      requestParams: { path: TileParamsSchema },
+      requestParams: { path: TileParamsSchema, query: TileQuerySchema },
       responses: {
         200: { content: { 'image/png': {}, 'image/jpeg': {} } },
         400: {},
@@ -94,6 +100,14 @@ export function attachTileProxyHandler(router: RouterInstance) {
 
     const { type, z, x, y } = parsed.data;
 
+    const query = TileQuerySchema.safeParse(ctx.query);
+
+    if (!query.success) {
+      return ctx.throw(400, query.error);
+    }
+
+    const { scale = 1 } = query.data;
+
     const map = catalogMap(type);
 
     // Only those known to send no CORS, or it would be a relay for any.
@@ -105,7 +119,12 @@ export function attachTileProxyHandler(router: RouterInstance) {
       return ctx.throw(404, 'no proxied tile map of the catalog has this id');
     }
 
-    const url = tileUrl(map, z, x, y);
+    // Only a scale the catalog lists: anything else is no tile of this map.
+    if (scale !== 1 && !map.body.extraScales?.includes(scale)) {
+      return ctx.throw(400, 'this tile map has no such scale');
+    }
+
+    const url = tileUrl(map, z, x, y, scale);
 
     if (!url) {
       return ctx.throw(404, 'this tile map is not proxied');
