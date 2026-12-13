@@ -148,6 +148,41 @@ test('the rules refuse what the proxy must not fetch', () => {
 
   assert.ok(hostRefusal('freemap.bigware.sk'));
 
+  const tile = (body: Record<string, unknown>) =>
+    mapProblems({
+      body: { url: 'https://{s}.t.example/{z}/{x}/{y}.png', ...body },
+    });
+
+  assert.deepEqual(tile({ subdomains: 'abc', tms: true, cors: false }), []);
+
+  assert.deepEqual(tile({ subdomains: ['wmts1', 'wmts2'] }), []);
+
+  // A proxied one: each filled-in URL one the proxy may fetch.
+  for (const body of [
+    { url: 'https://{s}.t.example/{z}/{x}/{y}{r}.png' },
+    { url: 'https://t{z}.example/{z}/{x}/{y}.png' },
+    { url: 'https://freemap.{s}/{z}/{x}/{y}.png', subdomains: ['sk'] },
+    { url: 'https://10.0.0.{s}/{z}/{x}/{y}.png', subdomains: '123' },
+    { url: 'https://{s}.t.example:6443/{z}/{x}/{y}.png' },
+  ]) {
+    assert.ok(tile({ ...body, cors: false }).length, JSON.stringify(body));
+  }
+
+  assert.deepEqual(
+    tile({ url: '//{s}.t.example/{z}/{x}/{-y}.png', cors: false }),
+    [],
+  );
+
+  for (const body of [
+    { subdomains: null },
+    { subdomains: ['a', '10.0.0.1/x#'] },
+    { subdomains: [] },
+    { tms: 'yes' },
+    { cors: 0 },
+  ]) {
+    assert.ok(tile(body).length, JSON.stringify(body));
+  }
+
   // As the proxy reads them: decoded, any case, dimensions too.
   assert.ok(wms('https://example.com/wms?%72equest=GetMap').length);
 

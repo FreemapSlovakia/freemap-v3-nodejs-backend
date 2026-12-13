@@ -29,6 +29,62 @@ export function parseMapUrl(url, wms) {
 }
 
 /**
+ * What makes a proxied tile map's URLs unfetchable: an unknown placeholder, a
+ * placeholder but `{s}` in the host, or a filled host, scheme or port the
+ * proxy refuses.
+ * @param {{ url?: unknown, subdomains?: unknown }} body
+ * @returns {string[]}
+ */
+function proxiedTileProblems({ url, subdomains = 'abc' }) {
+  if (typeof url !== 'string') {
+    return [];
+  }
+
+  const template = url.replace(/^\/\//, 'https://');
+
+  if (/\{(?!(s|z|x|y|-y)\})[^}]*\}/.test(template)) {
+    return ['proxied tile URL with a placeholder the proxy does not fill'];
+  }
+
+  if (/^[^/]*\/\/[^/]*\{(z|x|y|-y)\}/.test(template)) {
+    return ['proxied tile URL with a tile number in its host'];
+  }
+
+  const problems = new Set();
+
+  for (const sub of typeof subdomains === 'string' || Array.isArray(subdomains)
+    ? [...subdomains]
+    : []) {
+    let parsed;
+
+    try {
+      parsed = new URL(
+        template.replaceAll('{s}', String(sub)).replace(/\{[^}]*\}/g, '0'),
+      );
+    } catch {
+      problems.add("proxied tile URL doesn't parse");
+
+      continue;
+    }
+
+    if (
+      parsed.protocol !== 'https:' ||
+      (parsed.port && parsed.port !== '443')
+    ) {
+      problems.add('proxied tile map not on https at 443');
+    }
+
+    const refusal = hostRefusal(parsed.hostname);
+
+    if (refusal) {
+      problems.add(refusal);
+    }
+  }
+
+  return [...problems];
+}
+
+/**
  * Why the proxy mustn't fetch from this host, or undefined.
  * @param {string} hostname
  * @returns {string | undefined}
@@ -116,6 +172,34 @@ export function mapProblems(map) {
 
   if (body.proxy !== undefined && typeof body.proxy !== 'boolean') {
     problems.push('proxy not a boolean');
+  }
+
+  for (const name of ['tms', 'cors']) {
+    if (body[name] !== undefined && typeof body[name] !== 'boolean') {
+      problems.push(`${name} not a boolean`);
+    }
+  }
+
+  // Each goes into the host the proxy connects to.
+  const { subdomains } = body;
+
+  if (
+    subdomains !== undefined &&
+    !(typeof subdomains === 'string'
+      ? /^[a-z0-9]+$/i.test(subdomains)
+      : Array.isArray(subdomains) &&
+        subdomains.length > 0 &&
+        subdomains.every(
+          (sub) => typeof sub === 'string' && /^[a-z0-9-]+$/i.test(sub),
+        ))
+  ) {
+    problems.push('subdomains not host labels');
+  }
+
+  // A proxied tile map: each URL the proxy would fill in must be one it may
+  // fetch, which the template with its placeholders as `x` doesn't show.
+  if ((technology ?? 'tile') === 'tile' && body.cors === false) {
+    problems.push(...proxiedTileProblems(body));
   }
 
   if (

@@ -18,15 +18,9 @@ import { getEnv } from '../env.js';
 import { appLogger } from '../logger.js';
 import { type CatalogMap, catalogMap } from '../mapCatalog.js';
 import { registerPath } from '../openapi.js';
-import {
-  capabilityNames,
-  FAILED,
-  fetchLimited,
-  setParam,
-  TOO_LARGE,
-  UNREACHABLE_CODES,
-  unreachable,
-} from './wmsProxyHandler.js';
+import { Gate, gateOf } from './gate.js';
+import { FAILED, fetchLimited, TOO_LARGE, unreachable } from './upstream.js';
+import { capabilityNames, setParam } from './wmsProxyHandler.js';
 
 const logger = appLogger.child({ module: 'wmsTile' });
 
@@ -63,95 +57,6 @@ const EMPTY_TILE = Buffer.from(
 
 // One PNG per map, layer and tile, so any set of layers is composed of them.
 const cacheDir = getEnv('WMS_TILE_CACHE_DIR', 'data/wms-tile-cache');
-
-/** A slot per running render, handed on to the next waiting one. */
-export class Gate {
-  private running = 0;
-
-  private readonly waiting: Array<() => void> = [];
-
-  // Served only when nobody else waits.
-  private readonly background: Array<() => void> = [];
-
-  private readonly max: number;
-
-  constructor(max: number) {
-    this.max = max;
-  }
-
-  /**
-   * Whether a slot was had; not when the queue is full, waited out or aborted.
-   * `first` jumps the queue, for work already under way; `background` waits
-   * behind everyone, without a time limit.
-   */
-  enter(
-    signal: AbortSignal,
-    priority: 'first' | 'normal' | 'background' = 'normal',
-  ): Promise<boolean> {
-    if (signal.aborted) {
-      return Promise.resolve(false);
-    }
-
-    if (this.running < this.max) {
-      this.running++;
-
-      return Promise.resolve(true);
-    }
-
-    if (
-      priority !== 'first' &&
-      this.waiting.length + this.background.length >= MAX_WAITING
-    ) {
-      return Promise.resolve(false);
-    }
-
-    const queue = priority === 'background' ? this.background : this.waiting;
-
-    return new Promise((resolve) => {
-      const done = (ok: boolean) => {
-        clearTimeout(timer);
-
-        signal.removeEventListener('abort', onAbort);
-
-        const i = queue.indexOf(go);
-
-        if (i !== -1) {
-          queue.splice(i, 1);
-        }
-
-        resolve(ok);
-      };
-
-      // `leave` hands its slot over without counting it free.
-      const go = () => done(true);
-
-      const onAbort = () => done(false);
-
-      const timer =
-        priority === 'background'
-          ? undefined
-          : setTimeout(() => done(false), MAX_WAIT);
-
-      signal.addEventListener('abort', onAbort, { once: true });
-
-      if (priority === 'first') {
-        queue.unshift(go);
-      } else {
-        queue.push(go);
-      }
-    });
-  }
-
-  leave() {
-    const next = this.waiting.shift() ?? this.background.shift();
-
-    if (next) {
-      next();
-    } else {
-      this.running--;
-    }
-  }
-}
 
 const gates = new Map<string, Gate>();
 
@@ -355,13 +260,11 @@ async function render(
 
   checkReachable(url);
 
-  let gate = gates.get(url.host);
-
-  if (!gate) {
-    gate = new Gate(PER_HOST);
-
-    gates.set(url.host, gate);
-  }
+  const gate = gateOf(
+    gates,
+    url.host,
+    () => new Gate(PER_HOST, MAX_WAITING, MAX_WAIT),
+  );
 
   if (
     !(await gate.enter(
@@ -455,12 +358,11 @@ async function fetchRetrying(url: URL, gate: Gate): Promise<Buffer> {
     const last = attempt === RETRY_DELAYS.length;
 
     try {
-      const answer = await fetchLimited(
-        url,
-        'getmap',
-        undefined,
-        /^image\/png\s*(;|$)/i,
-      );
+      const answer = await fetchLimited(url, {
+        types: /^image\/png\s*(;|$)/i,
+        maxBytes: 10 * 1024 * 1024,
+        timeoutMs: 30_000,
+      });
 
       // Decoded before it is kept for days: a cut-off or wrongly sized one
       // would be served, and would break every composition, all that time.
@@ -481,10 +383,6 @@ async function fetchRetrying(url: URL, gate: Gate): Promise<Buffer> {
       }
     } catch (err) {
       const code = (err as { code?: string }).code ?? '';
-
-      if (UNREACHABLE_CODES.has(code)) {
-        unreachable.add(url.host);
-      }
 
       if (last || !TRANSIENT_CODES.has(code)) {
         throw err;

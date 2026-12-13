@@ -4,10 +4,14 @@ import type { CatalogMap } from '../mapCatalog.js';
 import {
   ALLOWED_TYPES,
   Backoff,
-  isCapabilities,
   isPublicAddress,
   redirectAllowed,
+} from './upstream.js';
+import {
+  isCapabilities,
+  layersAllowed,
   rootElement,
+  sizeAllowed,
   upstreamUrl,
   wmsRequest,
 } from './wmsProxyHandler.js';
@@ -55,8 +59,9 @@ test('wmsRequest: one SERVICE=WMS and one allowed REQUEST', () => {
     'getfeatureinfo',
   );
 
+  assert.equal(wmsRequest(params('service=WMS&request=GetMap')), 'getmap');
+
   for (const query of [
-    'service=WMS&request=GetMap',
     'service=WMS&request=GetLegendGraphic',
     'service=WMS&request=GetCapabilities&REQUEST=GetMap',
     'service=WMS&service=WMS&request=GetCapabilities',
@@ -177,8 +182,7 @@ test('redirectAllowed: same origin, path and request', () => {
     'https://example.com/wms?service=WMS&request=GetCapabilities',
   );
 
-  const ok = (to: string) =>
-    redirectAllowed(from, new URL(to), 'getcapabilities');
+  const ok = (to: string) => redirectAllowed(from, new URL(to));
 
   assert.equal(
     ok('https://example.com/wms/?service=WMS&request=GetCapabilities'),
@@ -283,4 +287,52 @@ test('rootElement: past the prolog, linear on many comments, ends on malformed i
   for (const text of ['<!-- open', '<?xml', '<!DOCTYPE r [ <!ENTITY', '']) {
     assert.equal(rootElement(text), undefined, text);
   }
+});
+
+test('sizeAllowed: one WIDTH and HEIGHT each, up to the cap', () => {
+  assert.equal(sizeAllowed(params('width=256&HEIGHT=256')), true);
+
+  assert.equal(sizeAllowed(params('width=1024&height=1024')), true);
+
+  for (const query of [
+    'width=1025&height=256',
+    'width=256',
+    'width=256&width=256&height=256',
+    'width=1e3&height=256',
+  ]) {
+    assert.equal(sizeAllowed(params(query)), false, query);
+  }
+});
+
+test('layersAllowed: one LAYERS of distinct known names, in any case', () => {
+  // Lower-cased, as the handler keeps them.
+  const lower = new Set(['a', 'b']);
+
+  const known = (name: string) => lower.has(name);
+
+  assert.equal(layersAllowed(params('LAYERS=a,B'), known), true);
+
+  assert.equal(layersAllowed(params('layers=A,b'), known), true);
+
+  for (const query of [
+    'layers=a,a',
+    'layers=c',
+    'layers=',
+    'x=1',
+    'layers=a&LAYERS=a',
+  ]) {
+    assert.equal(layersAllowed(params(query), known), false, query);
+  }
+});
+
+test('upstreamUrl: GetMap drops EXCEPTIONS, so an error is no image', () => {
+  const url = upstreamUrl(
+    map,
+    params('service=WMS&request=GetMap&layers=a&exceptions=INIMAGE'),
+    'getmap',
+  );
+
+  assert.equal(url.searchParams.has('exceptions'), false);
+
+  assert.equal(url.searchParams.get('layers'), 'a');
 });

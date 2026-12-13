@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import type { CatalogMap } from '../mapCatalog.js';
+import { Gate } from './gate.js';
 import { layerNamesOf, unescapeXml } from './wmsProxyHandler.js';
 import {
   canonicalLayers,
   composeBest,
-  Gate,
   getMapUrl,
   tileBounds,
   tileInBbox,
@@ -107,7 +107,7 @@ test('composeBest: each pixel its best class as opacity in the best colour, none
 });
 
 test('Gate: background waits behind everyone else', async () => {
-  const gate = new Gate(1);
+  const gate = new Gate(1, 5000, 60_000);
 
   const signal = new AbortController().signal;
 
@@ -172,7 +172,7 @@ test('getMapUrl: the map URL keeps its own parameters, ours replace any case', (
 });
 
 test('Gate: hands a slot to the next waiting, drops the aborted', async () => {
-  const gate = new Gate(1);
+  const gate = new Gate(1, 5000, 60_000);
 
   const ac = new AbortController();
 

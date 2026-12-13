@@ -1,28 +1,29 @@
-import { lookup } from 'node:dns';
-import { BlockList, isIP, type LookupFunction } from 'node:net';
 import type { RouterInstance } from '@koa/router';
-import got from 'got';
 import z from 'zod';
 import { isForwardedParam } from '../catalogRules.mjs';
 import { appLogger } from '../logger.js';
 import { type CatalogMap, catalogMap } from '../mapCatalog.js';
 import { registerPath } from '../openapi.js';
+import { BusyError } from './gate.js';
+import {
+  type Answer,
+  answerFailure,
+  answerUpstreamError,
+  Backoff,
+  FAILED,
+  fetchKind,
+  proxyPreamble,
+  unreachable,
+} from './upstream.js';
 
 const logger = appLogger.child({ module: 'wmsProxy' });
 
-// Only what a browser must read; GetMap images and legends need no CORS.
-const ALLOWED_REQUESTS = new Set(['getcapabilities', 'getfeatureinfo']);
-
-// GML is `application/vnd.ogc.gml` (GML 3 adds `/3.1.1`), which names no xml
-// suffix. Anchored, so a type merely containing `xml` doesn't pass.
-export const ALLOWED_TYPES =
-  /^(text\/(xml|html|plain)|application\/([\w.+-]*xml|[\w.+-]*json|vnd\.ogc\.[\w.+/-]+))\s*(;|$)/i;
-
-const MAX_BYTES = 10 * 1024 * 1024;
-
-// Upstream fetches at once for each kind (capabilities, feature info), so
-// parallel calls can't pile up buffers.
-const MAX_PER_KIND = 8;
+// What a browser must read: a WebGL map reads its GetMap images too.
+const ALLOWED_REQUESTS = new Set([
+  'getcapabilities',
+  'getfeatureinfo',
+  'getmap',
+]);
 
 // Dimensions passed on with one feature-info request, so it stays bounded.
 const MAX_DIMENSIONS = 8;
@@ -30,59 +31,6 @@ const MAX_DIMENSIONS = 8;
 const CAPABILITIES_TTL = 24 * 60 * 60 * 1000;
 
 const CACHE_MAX_BYTES = 64 * 1024 * 1024;
-
-const nonPublic = new BlockList();
-
-for (const [net, prefix] of [
-  ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['100.64.0.0', 10],
-  ['127.0.0.0', 8],
-  ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
-  ['192.0.0.0', 24],
-  ['192.168.0.0', 16],
-  ['198.18.0.0', 15],
-  // Documentation and 6to4 relay ranges: unrouted publicly, so anything there
-  // is someone's internal network.
-  ['192.0.2.0', 24],
-  ['192.88.99.0', 24],
-  ['198.51.100.0', 24],
-  ['203.0.113.0', 24],
-  ['224.0.0.0', 3],
-] as const) {
-  nonPublic.addSubnet(net, prefix, 'ipv4');
-}
-
-for (const [net, prefix] of [
-  // No ::ffff:0:0/96: BlockList checks IPv4-mapped addresses against the IPv4
-  // rules, and that subnet would match every IPv4 address.
-  ['::', 96],
-  ['::ffff:0:0:0', 96],
-  ['64:ff9b::', 96],
-  ['64:ff9b:1::', 48],
-  ['100::', 64],
-  ['2001::', 32],
-  ['2001:db8::', 32],
-  ['2001:10::', 28],
-  ['2001:20::', 28],
-  ['3fff::', 20],
-  ['2002::', 16],
-  ['fc00::', 7],
-  ['fe80::', 10],
-  ['fec0::', 10],
-  ['ff00::', 8],
-] as const) {
-  nonPublic.addSubnet(net, prefix, 'ipv6');
-}
-
-export function isPublicAddress(address: string): boolean {
-  const family = isIP(address);
-
-  return (
-    family !== 0 && !nonPublic.check(address, family === 4 ? 'ipv4' : 'ipv6')
-  );
-}
 
 /** Lower-cased values of a parameter, its name matched case-insensitively. */
 const values = (params: URLSearchParams, name: string) =>
@@ -100,6 +48,61 @@ function anyWmsRequest(params: URLSearchParams): string | undefined {
   return services.length === 1 && services[0] === 'wms' && requests.length === 1
     ? requests[0]
     : undefined;
+}
+
+// A map image's side: the proxy draws map tiles, 512 at 2×; past it, the
+// upstream renders on our account.
+const MAX_IMAGE_SIDE = 1024;
+
+// Distinct layers a GetMap may compose, as `wmsTileHandler`'s.
+const MAX_GETMAP_LAYERS = 40;
+
+/** Whether a GetMap asks for an image of an allowed size, one of each. */
+export function sizeAllowed(params: URLSearchParams): boolean {
+  return ['width', 'height'].every((name) => {
+    const v = values(params, name);
+
+    return (
+      v.length === 1 && /^\d+$/.test(v[0]) && Number(v[0]) <= MAX_IMAGE_SIDE
+    );
+  });
+}
+
+/**
+ * Whether a GetMap asks, by one LAYERS, for distinct known layers only, in any
+ * case: servers mostly ignore it, and the catalog's may differ from theirs.
+ */
+export function layersAllowed(
+  params: URLSearchParams,
+  known: (lowerCased: string) => boolean,
+): boolean {
+  const asked = values(params, 'layers');
+
+  const names = asked[0]?.split(',') ?? [];
+
+  return (
+    asked.length === 1 &&
+    names.length > 0 &&
+    names.length <= MAX_GETMAP_LAYERS &&
+    new Set(names).size === names.length &&
+    names.every(known)
+  );
+}
+
+// Names lower-cased once per list (a capabilities document's, a map's own),
+// not per GetMap.
+const lowerNames = new WeakMap<object, Set<string>>();
+
+function lowered(key: object, names: Iterable<string>): Set<string> {
+  let lower = lowerNames.get(key);
+
+  if (!lower) {
+    lower = new Set([...names].map((name) => name.toLowerCase()));
+
+    lowerNames.set(key, lower);
+  }
+
+  return lower;
 }
 
 /** The WMS request, lower-cased, or undefined unless one allowed request is asked. */
@@ -164,6 +167,8 @@ export function upstreamUrl(
 
     if (
       isForwardedParam(k) &&
+      // An error drawn into the image would be cached as a map.
+      !(request === 'getmap' && k === 'exceptions') &&
       !own.has(k) &&
       (!dimension || dimensions < MAX_DIMENSIONS)
     ) {
@@ -179,57 +184,6 @@ export function upstreamUrl(
 
   return url;
 }
-
-const portOf = (url: URL) =>
-  url.port || (url.protocol === 'https:' ? '443' : '80');
-
-/** Whether a redirect stays on the service: same origin, path and request. */
-export function redirectAllowed(from: URL, to: URL, request: string): boolean {
-  const path = (url: URL) => url.pathname.replace(/\/$/, '');
-
-  return (
-    to.hostname === from.hostname &&
-    to.protocol === from.protocol &&
-    portOf(to) === portOf(from) &&
-    path(to) === path(from) &&
-    anyWmsRequest(to.searchParams) === request
-  );
-}
-
-// Resolves as usual but keeps public addresses only, so the check covers the
-// address actually connected to, on every redirect too.
-export const publicLookup = ((hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (err, addresses) => {
-    if (err) {
-      callback(err, '', 0);
-      return;
-    }
-
-    // The public ones only: the socket connects to nothing else, so a stray
-    // private record doesn't make the whole host unreachable.
-    const good = addresses.filter((a) => isPublicAddress(a.address));
-
-    if (!good.length) {
-      callback(
-        Object.assign(new Error(`${hostname} is not a public address`), {
-          code: 'ENOTPUBLIC',
-        }),
-        '',
-        0,
-      );
-
-      return;
-    }
-
-    if (options.all) {
-      (callback as (e: null, a: typeof good) => void)(null, good);
-    } else {
-      callback(null, good[0].address, good[0].family);
-    }
-  });
-}) as LookupFunction;
-
-export type Answer = { status: number; type: string; body: Buffer };
 
 const cache = new Map<string, { answer: Answer; expires: number }>();
 
@@ -358,201 +312,8 @@ export function isCapabilities(answer: Answer): boolean {
   );
 }
 
-class BusyError extends Error {}
-
-/** Keys that just failed, for a while: a dead service isn't asked again by every user. */
-export class Backoff {
-  private readonly until = new Map<string, number>();
-
-  private readonly ttl: number;
-
-  constructor(ttl: number) {
-    this.ttl = ttl;
-  }
-
-  has(key: string): boolean {
-    const until = this.until.get(key);
-
-    if (until !== undefined && until <= Date.now()) {
-      this.until.delete(key);
-    }
-
-    return this.until.has(key);
-  }
-
-  add(key: string) {
-    this.until.set(key, Date.now() + this.ttl);
-  }
-}
-
-// By upstream host, which maps share: each request to a dead server, for
-// capabilities or feature info, would otherwise wait out the timeout.
-export const unreachable = new Backoff(60 * 1000);
-
-export const UNREACHABLE_CODES = new Set([
-  'ENOTFOUND',
-  'EAI_AGAIN',
-  'ECONNREFUSED',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'ENOTPUBLIC',
-]);
-
 // By capabilities URL: each asks up to 30 s and 10 MB.
 const capabilitiesFailed = new Backoff(5 * 60 * 1000);
-
-export const FAILED: Answer = {
-  status: 502,
-  type: 'text/plain',
-  body: Buffer.from('upstream unreachable or refused'),
-};
-
-export const TOO_LARGE: Answer = {
-  status: 502,
-  type: 'text/plain',
-  body: Buffer.from('response too large'),
-};
-
-// Per kind, so slow capabilities downloads can't starve map clicks.
-const running = { getcapabilities: 0, getfeatureinfo: 0 };
-
-async function fetchUpstream(
-  url: URL,
-  request: string,
-  signal?: AbortSignal,
-): Promise<Answer> {
-  const kind =
-    request === 'getcapabilities' ? 'getcapabilities' : 'getfeatureinfo';
-
-  if (running[kind] >= MAX_PER_KIND) {
-    throw new BusyError();
-  }
-
-  running[kind]++;
-
-  try {
-    return await fetchLimited(url, request, signal);
-  } finally {
-    running[kind]--;
-  }
-}
-
-/**
- * One upstream request, size-capped, redirects kept on the service. `types`
- * are what a non-capabilities answer may be, else it is a 415.
- */
-export async function fetchLimited(
-  url: URL,
-  request: string,
-  signal?: AbortSignal,
-  types = ALLOWED_TYPES,
-): Promise<Answer> {
-  const stream = got.stream(url, {
-    dnsLookup: publicLookup,
-    throwHttpErrors: false,
-    // Capabilities can be large and slow, a map render too; feature info holds
-    // up a click.
-    timeout: {
-      request:
-        request === 'getcapabilities' || request === 'getmap' ? 30_000 : 10_000,
-    },
-    headers: { 'user-agent': 'Freemap WMS proxy (https://www.freemap.sk/)' },
-    maxRedirects: 5,
-    signal,
-    hooks: {
-      beforeRedirect: [
-        (options) => {
-          if (!redirectAllowed(url, new URL(String(options.url)), request)) {
-            throw new Error('redirect refused');
-          }
-        },
-      ],
-    },
-  });
-
-  stream.on('error', () => {
-    // A second error (after a destroy or an abort) would otherwise have no
-    // listener and crash the process; the waits below see their own.
-  });
-
-  const response = await new Promise<{
-    statusCode: number;
-    headers: Record<string, string | string[] | undefined>;
-  }>((resolve, reject) => {
-    stream.once('response', resolve);
-
-    stream.once('error', reject);
-  });
-
-  const type = String(response.headers['content-type'] ?? '');
-
-  const { statusCode } = response;
-
-  // No content (no features there) carries no type to judge.
-  if (statusCode === 204) {
-    stream.destroy();
-
-    return { status: 204, type: 'text/plain', body: Buffer.alloc(0) };
-  }
-
-  // A redirect got didn't follow has nothing the browser could use.
-  if (statusCode >= 300 && statusCode < 400) {
-    stream.destroy();
-
-    return FAILED;
-  }
-
-  // Capabilities are judged by their body (`isCapabilities`), as some servers
-  // label them octet-stream or not at all, and are then served as XML.
-  if (request !== 'getcapabilities' && !types.test(type)) {
-    stream.destroy();
-
-    const ok = statusCode >= 200 && statusCode < 300;
-
-    // A server error stays one; 415 for an answer of the wrong type only, on
-    // which the client tries its next INFO_FORMAT.
-    return {
-      status: ok ? 415 : statusCode,
-      type: 'text/plain',
-      body: Buffer.from(
-        ok ? `unexpected content type: ${type || 'none'}` : 'upstream error',
-      ),
-    };
-  }
-
-  // Announced too large: refused before downloading what can't be kept.
-  if (Number(response.headers['content-length']) > MAX_BYTES) {
-    stream.destroy();
-
-    return TOO_LARGE;
-  }
-
-  const chunks: Buffer[] = [];
-
-  let size = 0;
-
-  for await (const chunk of stream) {
-    size += chunk.length;
-
-    if (size > MAX_BYTES) {
-      stream.destroy();
-
-      return TOO_LARGE;
-    }
-
-    chunks.push(chunk);
-  }
-
-  return {
-    status: response.statusCode,
-    // Capabilities as XML, keeping a charset the upstream declared.
-    type:
-      request === 'getcapabilities'
-        ? `text/xml${/;\s*charset=[^;]+/i.exec(type)?.[0] ?? ''}`
-        : type,
-    body: Buffer.concat(chunks),
-  };
-}
 
 // Capabilities being fetched, so simultaneous misses share one download.
 const inFlight = new Map<string, Promise<{ answer: Answer; kept: boolean }>>();
@@ -569,7 +330,7 @@ function fetchCapabilities(
   let p = inFlight.get(key);
 
   if (!p) {
-    p = fetchUpstream(url, 'getcapabilities')
+    p = fetchKind(url, 'getcapabilities')
       .then(
         (answer) => {
           if (isCapabilities(answer)) {
@@ -730,7 +491,7 @@ export function attachWmsProxyHandler(router: RouterInstance) {
       summary:
         'Ask a map library WMS for what a browser must read, for a server that sends no CORS',
       description:
-        "`type` is a catalog map's id. The query is the WMS request's own: one SERVICE=WMS and one REQUEST, GetCapabilities or GetFeatureInfo; the service URL comes from the catalog. Capabilities are cached for a day.",
+        "`type` is a catalog map's id. The query is the WMS request's own: one SERVICE=WMS and one REQUEST, GetCapabilities, GetFeatureInfo or GetMap (an image only); the service URL comes from the catalog. Capabilities are cached for a day.",
       tags: ['map-library'],
       requestParams: { path: z.object({ type: z.string() }) },
       responses: {
@@ -746,14 +507,7 @@ export function attachWmsProxyHandler(router: RouterInstance) {
 
   router.get('/wms-proxy/:type', async (ctx) => {
     // The router answers HEAD here too; it would fetch upstream for nothing.
-    if (ctx.method === 'HEAD') {
-      return ctx.throw(405, 'GET only', { headers: { Allow: 'GET' } });
-    }
-
-    // Never rendered as a page of ours, whatever is answered.
-    ctx.set('Content-Security-Policy', "default-src 'none'; sandbox");
-
-    ctx.set('X-Content-Type-Options', 'nosniff');
+    proxyPreamble(ctx);
 
     const map = catalogMap(ctx.params.type);
 
@@ -768,30 +522,45 @@ export function attachWmsProxyHandler(router: RouterInstance) {
     if (!request) {
       return ctx.throw(
         400,
-        'only one SERVICE=WMS and GetCapabilities or GetFeatureInfo',
+        'only one SERVICE=WMS and GetCapabilities, GetFeatureInfo or GetMap',
       );
     }
 
-    // A third party's outage, not ours: answered, not thrown, so Sentry stays quiet.
-    const fail = (status: number, message: string) => {
-      ctx.status = status;
-
-      ctx.set('Cache-Control', 'no-store');
-
-      ctx.body = message;
-    };
-
-    // Parses and names no IP address: the catalog's rules held at load.
-    const url = upstreamUrl(map, params, request);
-
     const capabilities = request === 'getcapabilities';
 
-    // A shared capabilities download outlives the client that started it.
+    // A shared capabilities download outlives the client that started it;
+    // listened for from here, as the layer check below can wait a while.
     const ac = new AbortController();
 
     if (!capabilities) {
       ctx.res.once('close', () => ac.abort());
     }
+
+    if (request === 'getmap') {
+      if (!sizeAllowed(params)) {
+        return ctx.throw(400, `WIDTH and HEIGHT up to ${MAX_IMAGE_SIDE}`);
+      }
+
+      // The layers its picker offers, so a client can't have the service
+      // render what isn't this map: the capabilities' and the catalog's own.
+      // Without the capabilities, a layer only they would list can't be told.
+      const names = await capabilityNames(map);
+
+      const own = lowered(map, map.body.layers ?? []);
+
+      const listed = names && lowered(names, names);
+
+      if (
+        !layersAllowed(params, (name) => own.has(name) || !!listed?.has(name))
+      ) {
+        return names
+          ? ctx.throw(400, 'LAYERS not of this map')
+          : answerFailure(ctx, 503, 'capabilities unavailable');
+      }
+    }
+
+    // Parses and names no IP address: the catalog's rules held at load.
+    const url = upstreamUrl(map, params, request);
 
     let answer;
 
@@ -805,7 +574,7 @@ export function attachWmsProxyHandler(router: RouterInstance) {
 
         kept = true;
       } else if (unreachable.has(url.host)) {
-        return fail(502, 'upstream unreachable or refused');
+        return answerFailure(ctx, 502, 'upstream unreachable or refused');
       } else if (capabilities) {
         ({ answer, kept } = await fetchCapabilities(
           url.toString(),
@@ -813,36 +582,20 @@ export function attachWmsProxyHandler(router: RouterInstance) {
           map.type,
         ));
       } else {
-        answer = await fetchUpstream(url, request, ac.signal);
+        answer = await fetchKind(
+          url,
+          request as 'getfeatureinfo' | 'getmap',
+          ac.signal,
+        );
       }
     } catch (err) {
-      if (err instanceof BusyError) {
-        return fail(503, 'too many requests in progress');
-      }
-
-      // The client went away: nothing to answer, and no 404 in the logs.
-      if (ac.signal.aborted) {
-        ctx.status = 204;
-
-        return;
-      }
-
-      // Only a server that can't be reached at all, not one slow query.
-      if (UNREACHABLE_CODES.has((err as { code?: string }).code ?? '')) {
-        unreachable.add(url.host);
-      }
-
-      // Not the error object: got's carries the request URL.
-      ctx.log.warn(
-        {
-          type: map.type,
-          code: (err as { code?: string }).code,
-          message: (err as Error).message,
-        },
+      return answerUpstreamError(
+        ctx,
+        err,
+        ac.signal,
+        { type: map.type },
         'WMS proxy failed',
       );
-
-      return fail(502, 'upstream unreachable or refused');
     }
 
     ctx.status = answer.status;
@@ -850,7 +603,12 @@ export function attachWmsProxyHandler(router: RouterInstance) {
     // Set as is: ctx.type would add a charset the upstream didn't declare.
     ctx.set('Content-Type', answer.type);
 
-    ctx.set('Cache-Control', kept ? 'public, max-age=3600' : 'no-store');
+    ctx.set(
+      'Cache-Control',
+      kept || (request === 'getmap' && answer.status === 200)
+        ? 'public, max-age=3600'
+        : 'no-store',
+    );
 
     ctx.body = answer.body;
   });

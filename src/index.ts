@@ -33,6 +33,7 @@ import { mapsRouter } from './routers/maps/index.js';
 import { attachOsmGpxHandlers } from './routers/osmGpxHandler.js';
 import { placesRouter } from './routers/places/index.js';
 import { attachStravaHandlers } from './routers/stravaHandler.js';
+import { attachTileProxyHandler } from './routers/tileProxyHandler.js';
 import { tracklogsRouter } from './routers/tracklogs/index.js';
 import { weatherRouter } from './routers/weather/index.js';
 import { attachWmsProxyHandler } from './routers/wmsProxyHandler.js';
@@ -271,6 +272,8 @@ attachStravaHandlers(router);
 attachMapCatalogHandler(router);
 
 attachWmsProxyHandler(router);
+
+attachTileProxyHandler(router);
 
 attachWmsTileHandler(router);
 

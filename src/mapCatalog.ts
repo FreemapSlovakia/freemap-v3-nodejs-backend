@@ -28,6 +28,12 @@ export type CatalogMap = {
      */
     tileClasses?: string[];
     url: string;
+    /** A tile map's `{s}` hosts, Leaflet's `abc` by default. */
+    subdomains?: string | string[];
+    /** A tile map counting rows from the south. */
+    tms?: boolean;
+    /** False for a tile map whose server sends no CORS, which is proxied. */
+    cors?: boolean;
     layers?: string[];
     // The app's hint to go through the proxy straight away; the proxy itself
     // serves every catalog WMS.
