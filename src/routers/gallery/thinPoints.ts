@@ -30,7 +30,7 @@ type Ranked = {
   createdAt?: number | null;
 };
 
-/** Higher on top: own photos over Wikimedia ones where nothing else orders them. */
+/** Higher on top; own photos over Wikimedia ones only in the `own` order. */
 export function rankOf(
   order: ThinOrder,
   viewerId: number | undefined,
@@ -50,12 +50,13 @@ export function rankOf(
 /**
  * The topmost point of each cell, the rest hidden under it anyway. The grid is
  * the tile's, so neighbouring tiles agree on a point in their shared buffer;
- * ties go by source and id, not by the order the rows came in.
+ * of points ranked alike it is the last in `compare`'s order, the one drawn
+ * on top.
  */
 export function thinPoints<T extends { x: number; y: number }>(
   points: T[],
   rank: (point: T) => number,
-  tiebreak: (point: T) => [number, number],
+  compare: (a: T, b: T) => number,
 ): T[] {
   const best = new Map<string, { point: T; rank: number }>();
 
@@ -69,18 +70,10 @@ export function thinPoints<T extends { x: number; y: number }>(
     if (
       !held ||
       r > held.rank ||
-      (r === held.rank && before(point, held.point))
+      (r === held.rank && compare(point, held.point) > 0)
     ) {
       best.set(key, { point, rank: r });
     }
-  }
-
-  function before(a: T, b: T) {
-    const [as, ai] = tiebreak(a);
-
-    const [bs, bi] = tiebreak(b);
-
-    return as < bs || (as === bs && ai < bi);
   }
 
   return [...best.values()].map(({ point }) => point);

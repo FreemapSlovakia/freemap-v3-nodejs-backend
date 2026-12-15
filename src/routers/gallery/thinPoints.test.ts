@@ -5,7 +5,7 @@ import { rankOf, THIN_CELL, thinPoints } from './thinPoints.js';
 type P = { x: number; y: number; id: number; source: number; rating?: number };
 
 const thin = (points: P[], rank: (p: P) => number) =>
-  thinPoints(points, rank, (p) => [p.source, p.id])
+  thinPoints(points, rank, (a, b) => b.source - a.source || b.id - a.id)
     .map((p) => p.id)
     .sort((a, b) => a - b);
 
@@ -25,7 +25,7 @@ test('keeps the highest ranked point of each cell', () => {
   );
 });
 
-test('breaks ties by source, then id, whatever the order', () => {
+test('breaks ties by the last in the given order, whatever the input order', () => {
   const own = rankOf('premium', undefined);
 
   const points: P[] = [

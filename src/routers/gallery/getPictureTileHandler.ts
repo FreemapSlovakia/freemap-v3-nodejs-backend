@@ -14,6 +14,7 @@ import {
   THIN_ORDERS,
   thinPoints,
 } from './thinPoints.js';
+import { compareZOrder, zOrderKey } from './zOrder.js';
 
 // Points within this share of a tile's side past its edges, so a dot crossing
 // one is drawn whole.
@@ -102,8 +103,19 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
       const placed = pictures.map((picture) => {
         const [tx, ty] = toTile(picture.lon, picture.lat, zoom, x, y);
 
-        return { picture, x: tx, y: ty };
+        return { picture, x: tx, y: ty, at: zOrderKey(picture) };
       });
+
+      // Dots the client ranks alike are stacked in this order, tile by tile in
+      // rows: along a Z-order curve it is the same at every zoom, so they don't
+      // restack as one tile takes the place of four.
+      const stacking = (
+        a: (typeof placed)[number],
+        b: (typeof placed)[number],
+      ) =>
+        compareZOrder(a.at, b.at) ||
+        b.picture.source - a.picture.source ||
+        (b.picture.id ?? 0) - (a.picture.id ?? 0);
 
       const rank = thin && rankOf(thin, ctx.state.user?.id);
 
@@ -116,16 +128,11 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
                 takenAt: numberOrUndefined(picture.takenAt),
                 createdAt: numberOrUndefined(picture.createdAt),
               }),
-            ({ picture }) => [picture.source, picture.id ?? 0],
+            stacking,
           )
         : placed;
 
-      // One order in every tile, or overlapping dots would restack as the
-      // zoom changes; the one `thinPoints` prefers is drawn last, on top.
-      kept.sort(
-        ({ picture: a }, { picture: b }) =>
-          b.source - a.source || (b.id ?? 0) - (a.id ?? 0),
-      );
+      kept.sort(stacking);
 
       const points: MvtPoint[] = kept.map(({ picture, x: tx, y: ty }) => {
         return {
