@@ -93,8 +93,7 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
           ...filter,
           by: 'bbox',
           bbox: [...bbox],
-          // The id breaks ties between photos ranked alike.
-          fields: thin ? [...(filter.fields ?? []), 'id'] : filter.fields,
+          fields: [...(filter.fields ?? []), 'id'],
         },
         true,
         true,
@@ -121,11 +120,25 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
           )
         : placed;
 
+      // One order in every tile, or overlapping dots would restack as the
+      // zoom changes; the one `thinPoints` prefers is drawn last, on top.
+      kept.sort(
+        ({ picture: a }, { picture: b }) =>
+          b.source - a.source || (b.id ?? 0) - (a.id ?? 0),
+      );
+
       const points: MvtPoint[] = kept.map(({ picture, x: tx, y: ty }) => {
         return {
           x: tx,
           y: ty,
           properties: {
+            // Negative for a Commons photo, whose ids are a space of their own.
+            id:
+              picture.id == null
+                ? undefined
+                : picture.source === 0
+                  ? picture.id
+                  : -picture.id,
             source: picture.source,
             pano: picture.pano,
             premium: picture.premium,
