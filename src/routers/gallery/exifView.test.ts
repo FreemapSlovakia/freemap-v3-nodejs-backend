@@ -39,13 +39,17 @@ test('nothing where the EXIF has nothing', () => {
   assert.deepEqual(exifView({}), NONE);
 });
 
-test('the focal length, but 0 is unknown', () => {
-  assert.equal(
-    exifView({ FocalLengthIn35mmFilm: { value: 26 } }).focalLength35,
-    26,
-  );
+test('the focal length, but one too short for an equivalent is unknown', () => {
+  const of = (value: number) =>
+    exifView({ FocalLengthIn35mmFilm: { value } }).focalLength35;
 
-  assert.deepEqual(exifView({ FocalLengthIn35mmFilm: { value: 0 } }), NONE);
+  assert.equal(of(26), 26);
+
+  assert.equal(of(12), 12);
+
+  assert.equal(of(5), null);
+
+  assert.equal(of(0), null);
 });
 
 test('the direction as a rational, within 0 to 360', () => {

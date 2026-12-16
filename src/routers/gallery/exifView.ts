@@ -23,6 +23,9 @@ type Tags = {
   MakerNote?: unknown;
 };
 
+// Below it some phones have stated the lens's own length, not the equivalent.
+const MIN_FOCAL_LENGTH_35 = 12;
+
 export function exifView(tags: Tags): ExifView {
   const focalLength35 = Math.round(number(tags.FocalLengthIn35mmFilm?.value));
 
@@ -33,9 +36,10 @@ export function exifView(tags: Tags): ExifView {
   const pitch = applePitch(makerNote?.value);
 
   return {
-    // 0 stands for unknown.
     focalLength35:
-      focalLength35 > 0 && focalLength35 <= 0xffff ? focalLength35 : null,
+      focalLength35 >= MIN_FOCAL_LENGTH_35 && focalLength35 <= 0xffff
+        ? focalLength35
+        : null,
     // The front camera looks the other way; `0 -` for no negative zero.
     pitch:
       pitch !== null && /\bfront\b/i.test(tags.LensModel?.description ?? '')
