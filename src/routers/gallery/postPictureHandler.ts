@@ -14,6 +14,7 @@ import { isHeifFile } from '../../heif.js';
 import { AUTH_REQUIRED, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
 import { picturesDir } from '../../routers/gallery/constants.js';
+import { trustedAzimuth } from './compass.js';
 import { exifView } from './exifView.js';
 import { DEFAULT_PHOTO_LICENSE, LicenseSchema } from './licenses.js';
 import { pictureSize } from './pictureView.js';
@@ -281,7 +282,7 @@ export function attachPostPictureHandler(router: RouterInstance) {
                 createdAt = ${createdAt},
                 takenAt = ${takenAt ? new Date(takenAt) : null},
                 location = POINT(${lon}, ${lat}),
-                azimuth = ${azimuth},
+                azimuth = ${trustedAzimuth(azimuth, exifAzimuth, exif)},
                 pano = ${pano},
                 premium = ${premium},
                 license = ${license},
