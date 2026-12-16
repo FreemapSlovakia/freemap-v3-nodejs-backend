@@ -23,6 +23,11 @@ message Picture {
   // Commons actor_id of a Wikimedia photo's uploader. Deliberately not `user_id`
   // above: that is a Freemap user.id, and the two id spaces overlap.
   optional uint32 author_id = 19;
+  // From an own photo's EXIF: the 35 mm equivalent focal length in mm, degrees
+  // above the horizon, and the compass direction the camera recorded.
+  optional uint32 focal_length35 = 20;
+  optional float pitch = 21;
+  optional float exif_azimuth = 22;
 }
 
 message PicturesResponse {

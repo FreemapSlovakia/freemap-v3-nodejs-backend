@@ -97,6 +97,9 @@ pnpm start | pnpm exec pino-pretty
 ### File storage
 
 - `PICTURES_DIRECTORY` — directory where uploaded gallery pictures are stored.
+  `pnpm fill:exif [before-id]` fills in the focal length, pitch and direction of
+  those uploaded before these were read from the EXIF; needed once, it can be
+  run again.
 - `PICTURE_THUMBNAILS_DIRECTORY` — where the gallery's thumbnails are kept, made
   on their first request (default `data/picture-thumbnails`). Safe to delete;
   no need to back it up. `pnpm generate:thumbnails [ids-file]` makes the missing

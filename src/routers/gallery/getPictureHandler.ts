@@ -14,6 +14,7 @@ import { AUTH_OPTIONAL, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
 import { zDateToIso, zNullableDateToIso } from '../../types.js';
 import { picturesDir } from './constants.js';
+import { EXIF_VIEW_FIELDS } from './exifView.js';
 import { PictureIdParamSchema, parsePictureId } from './pictureId.js';
 import { ratingExp, ratingSubquery } from './ratingConstants.js';
 import {
@@ -57,7 +58,27 @@ const PictureDbRowSchema = z.object({
   rating: z.number(),
   myStars: z.number().nullish(),
   viewCount: z.number(),
+  focalLength35: z
+    .number()
+    .nullish()
+    .describe('35 mm equivalent focal length in mm, from the EXIF; if asked'),
+  pitch: z
+    .number()
+    .nullish()
+    .describe('degrees above the horizon, from the EXIF; if asked'),
+  exifAzimuth: z
+    .number()
+    .nullish()
+    .describe(
+      'the direction in the EXIF, where `azimuth` may be edited; if asked',
+    ),
 });
+
+/** What is sent only where `fields` asks for it. */
+const FieldsSchema = z.preprocess(
+  (v) => (Array.isArray(v) ? v : v ? [v] : []),
+  z.array(z.enum(EXIF_VIEW_FIELDS)),
+);
 
 const UserSchema = z.strictObject({
   id: z.uint32(),
@@ -100,6 +121,9 @@ export function attachGetPictureHandler(router: RouterInstance) {
               'Count this request as a view; omitted when re-fetching a shown picture',
             ),
           lang: LangQuerySchema,
+          fields: FieldsSchema.optional().describe(
+            'more to return of an own photo',
+          ),
         }),
       },
       responses: {
@@ -121,6 +145,12 @@ export function attachGetPictureHandler(router: RouterInstance) {
 
       if (!ref) {
         return ctx.throw(404, 'no such picture');
+      }
+
+      const asked = FieldsSchema.safeParse(ctx.query.fields);
+
+      if (!asked.success) {
+        return ctx.throw(400, asked.error);
       }
 
       if (ref.source === 'wikimedia') {
@@ -147,6 +177,7 @@ export function attachGetPictureHandler(router: RouterInstance) {
               premium,
               license,
               viewCount,
+              ${asked.data.length ? raw(`${asked.data.join(', ')},`) : empty}
               (SELECT MAX(changedAt) FROM pictureLicenseHistory WHERE pictureId = picture.id) AS licenseSince,
               user.id as userId,
               user.name,
@@ -255,6 +286,9 @@ export function attachGetPictureHandler(router: RouterInstance) {
         license,
         licenseSince,
         viewCount,
+        focalLength35: row.focalLength35,
+        pitch: row.pitch,
+        exifAzimuth: row.exifAzimuth,
         hmac:
           premium && secret
             ? createHmac('sha256', secret)

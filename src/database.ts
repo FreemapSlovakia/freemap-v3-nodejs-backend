@@ -212,6 +212,10 @@ export async function initDatabase() {
       azimuth FLOAT DEFAULT NULL,
       license VARCHAR(32) CHARSET ascii NOT NULL DEFAULT 'CC-BY-SA-4.0',
       viewCount INT UNSIGNED NOT NULL DEFAULT 0,
+      -- From the EXIF; see exifView.ts.
+      focalLength35 SMALLINT UNSIGNED NULL,
+      pitch FLOAT NULL,
+      exifAzimuth FLOAT NULL,
       FOREIGN KEY (userId) REFERENCES user (id) ON DELETE CASCADE,
       INDEX picPano (pano),
       INDEX picPremium (premium),
@@ -733,6 +737,8 @@ export async function initDatabase() {
     'ALTER TABLE event DROP COLUMN IF EXISTS visibility',
 
     'ALTER TABLE picture ADD COLUMN IF NOT EXISTS viewCount INT UNSIGNED NOT NULL DEFAULT 0',
+
+    'ALTER TABLE picture ADD COLUMN IF NOT EXISTS focalLength35 SMALLINT UNSIGNED NULL, ADD COLUMN IF NOT EXISTS pitch FLOAT NULL, ADD COLUMN IF NOT EXISTS exifAzimuth FLOAT NULL',
 
     'ALTER TABLE user ADD COLUMN IF NOT EXISTS sendEventEmails BIT NOT NULL DEFAULT true AFTER sendGalleryEmails',
 

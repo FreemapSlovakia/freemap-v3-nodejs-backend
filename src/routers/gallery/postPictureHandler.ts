@@ -14,6 +14,7 @@ import { isHeifFile } from '../../heif.js';
 import { AUTH_REQUIRED, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
 import { picturesDir } from '../../routers/gallery/constants.js';
+import { exifView } from './exifView.js';
 import { DEFAULT_PHOTO_LICENSE, LicenseSchema } from './licenses.js';
 import { RotationSchema, rotateJpeg } from './rotation.js';
 import { setPictureTags } from './tags.js';
@@ -265,6 +266,8 @@ export function attachPostPictureHandler(router: RouterInstance) {
 
           const createdAt = new Date();
 
+          const { focalLength35, pitch, exifAzimuth } = exifView(exif);
+
           const id = await runInTransaction(async (conn) => {
             const { insertId } = await conn.query<{ insertId: number }>(sql`
               INSERT INTO picture SET
@@ -278,7 +281,10 @@ export function attachPostPictureHandler(router: RouterInstance) {
                 azimuth = ${azimuth},
                 pano = ${pano},
                 premium = ${premium},
-                license = ${license}
+                license = ${license},
+                focalLength35 = ${focalLength35},
+                pitch = ${pitch},
+                exifAzimuth = ${exifAzimuth}
             `);
 
             await conn.query<unknown>(
