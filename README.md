@@ -101,7 +101,7 @@ pnpm start | pnpm exec pino-pretty
   direction of those uploaded before these were stored; needed once, it can be
   run again.
 - `PICTURE_THUMBNAILS_DIRECTORY` — where the gallery's thumbnails are kept, made
-  on their first request (default `data/picture-thumbnails`). Safe to delete;
+  when first needed (default `data/picture-thumbnails`). Safe to delete;
   no need to back it up. `pnpm generate:thumbnails [ids-file]` makes the missing
   ones ahead, of every picture or of the ids listed one per line; stopped, it
   can be run again.

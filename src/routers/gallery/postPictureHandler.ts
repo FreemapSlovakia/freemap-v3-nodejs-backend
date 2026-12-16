@@ -11,15 +11,19 @@ import { authenticator } from '../../authenticator.js';
 import { contentTypeMiddleware } from '../../contentTypeMiddleware.js';
 import { pool, runInTransaction } from '../../database.js';
 import { isHeifFile } from '../../heif.js';
+import { appLogger } from '../../logger.js';
 import { AUTH_REQUIRED, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
+import { hasRole } from '../../roles.js';
 import { picturesDir } from '../../routers/gallery/constants.js';
 import { trustedAzimuth } from './compass.js';
+import { DuplicateSchema, findDuplicates } from './duplicates.js';
 import { exifView } from './exifView.js';
 import { DEFAULT_PHOTO_LICENSE, LicenseSchema } from './licenses.js';
 import { pictureSize } from './pictureView.js';
 import { RotationSchema, rotateJpeg } from './rotation.js';
 import { setPictureTags } from './tags.js';
+import { removeThumbnail } from './thumbnail.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -54,11 +58,19 @@ const MetaSchema = z.strictObject({
   azimuth: z.number().min(0).lt(360).nullish(),
   license: LicenseSchema.default(DEFAULT_PHOTO_LICENSE),
   rotation: RotationSchema.default(0),
+  onDuplicate: z.enum(['allow', 'reject']).default('reject').meta({
+    description:
+      'whether to refuse, with 409, a photo that is in the gallery already, be it of another user',
+  }),
 });
 
 const MultipartBodySchema = z.object({ meta: z.unknown() });
 
 const ResponseSchema = z.strictObject({ id: z.uint32() });
+
+const DuplicatesSchema = z.strictObject({
+  duplicates: z.array(DuplicateSchema),
+});
 
 export function attachPostPictureHandler(router: RouterInstance) {
   registerPath('/gallery/pictures', {
@@ -66,6 +78,17 @@ export function attachPostPictureHandler(router: RouterInstance) {
       summary: 'Upload a new gallery picture',
       tags: ['gallery'],
       security: AUTH_REQUIRED,
+      requestBody: {
+        content: {
+          'application/json': { schema: SetAllBodySchema },
+          'multipart/form-data': {
+            schema: z.object({
+              image: z.string().meta({ format: 'binary' }),
+              meta: MetaSchema,
+            }),
+          },
+        },
+      },
       responses: {
         204: {},
         201: {
@@ -77,6 +100,11 @@ export function attachPostPictureHandler(router: RouterInstance) {
         },
         400: {},
         401: {},
+        409: {
+          description:
+            'the photo is in the gallery already; `onDuplicate: "allow"` uploads it anyway',
+          content: { 'application/json': { schema: DuplicatesSchema } },
+        },
         413: { description: 'image too large' },
       },
     },
@@ -266,12 +294,44 @@ export function attachPostPictureHandler(router: RouterInstance) {
             return ctx.throw(400, 'invalid or unsupported image file');
           }
 
+          if (meta.onDuplicate === 'reject') {
+            // A failed check is no reason to refuse the photo.
+            const duplicates = await findDuplicates(
+              relPath,
+              { lat, lon },
+              takenAt ? new Date(takenAt) : null,
+              hasRole(ctx.state.user, 'galleryModerator')
+                ? 'all'
+                : ctx.state.user!.id,
+            ).catch((err) => {
+              appLogger.error(
+                { err, reqId: ctx.reqId },
+                'Error looking for duplicate pictures.',
+              );
+
+              return [];
+            });
+
+            if (duplicates.length) {
+              await rm(outPath, { force: true });
+
+              await removeThumbnail(relPath);
+
+              ctx.status = 409;
+
+              ctx.body = DuplicatesSchema.parse({ duplicates });
+
+              return;
+            }
+          }
+
           const createdAt = new Date();
 
           const { focalLength35, pitch, exifAzimuth } = exifView(exif);
 
           const { width, height } = await pictureSize(outPath);
 
+          // TODO remove the files if it fails
           const id = await runInTransaction(async (conn) => {
             const { insertId } = await conn.query<{ insertId: number }>(sql`
               INSERT INTO picture SET

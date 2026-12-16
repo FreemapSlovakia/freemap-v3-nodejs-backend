@@ -280,7 +280,7 @@ export type BBox = [
   maxLat: number,
 ];
 
-const bboxCond = ([minLon, minLat, maxLon, maxLat]: BBox) =>
+export const bboxCond = ([minLon, minLat, maxLon, maxLat]: BBox) =>
   sql`MBRContains(ST_GeomFromText(${`LINESTRING(${minLon} ${minLat}, ${maxLon} ${maxLat})`}, 4326), location)`;
 
 /**
