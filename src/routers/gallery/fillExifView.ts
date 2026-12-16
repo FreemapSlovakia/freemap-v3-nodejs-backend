@@ -85,6 +85,7 @@ while (true) {
 
         const { width, height } = await pictureSize(
           `${picturesDir}/${pathname}`,
+          head,
         );
 
         let view = exifView({});

@@ -7,15 +7,29 @@ export const VIEW_FIELDS = [...EXIF_VIEW_FIELDS, 'width', 'height'] as const;
 
 type Size = { width: number | null; height: number | null };
 
-/** A picture's size as it is seen, its EXIF orientation applied. */
-export async function pictureSize(path: string): Promise<Size> {
-  try {
-    // Only the header is read, so a huge picture costs nothing.
-    const { width, height } = (
-      await sharp(path, { limitInputPixels: false }).metadata()
-    ).autoOrient;
+/** Of a picture's file, or of its start, where the size mostly is. */
+async function readSize(input: string | Buffer): Promise<Size> {
+  // Only the header is read, so a huge picture costs nothing.
+  const { width, height } = (
+    await sharp(input, { limitInputPixels: false }).metadata()
+  ).autoOrient;
 
-    return { width, height };
+  return { width, height };
+}
+
+/**
+ * A picture's size as it is seen, its EXIF orientation applied. Given the file's
+ * start too, the file is opened only where that isn't enough.
+ */
+export async function pictureSize(path: string, head?: Buffer): Promise<Size> {
+  const size = head && (await readSize(head).catch(() => undefined));
+
+  if (size) {
+    return size;
+  }
+
+  try {
+    return await readSize(path);
   } catch (err) {
     appLogger.warn({ err, path }, 'Error reading picture size.');
 
