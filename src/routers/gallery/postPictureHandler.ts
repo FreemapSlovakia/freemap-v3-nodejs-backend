@@ -54,7 +54,7 @@ const MetaSchema = z.strictObject({
     .nullish()
     .meta({ description: 'names of tags, created where new' }),
   tagIds: z.array(z.uint32()).max(50).nullish(),
-  premium: z.boolean().optional(),
+  premium: z.boolean().default(false),
   azimuth: z.number().min(0).lt(360).nullish(),
   license: LicenseSchema.default(DEFAULT_PHOTO_LICENSE),
   rotation: RotationSchema.default(0),
