@@ -46,8 +46,8 @@ export function galleryPictureId(
   }
 
   if (ref && methodNotFor) {
-    return ctx.throw(405, 'a Wikimedia Commons photo is read-only here', {
-      headers: { Allow: 'GET' },
+    return ctx.throw(405, 'a Wikimedia Commons photo cannot be edited here', {
+      headers: { Allow: 'GET, DELETE' },
     });
   }
 

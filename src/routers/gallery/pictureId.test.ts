@@ -18,7 +18,7 @@ test('an own photo by its number', () => {
 test('a Commons photo: 405 where only the method is wrong, else 404', () => {
   assert.throws(() => galleryPictureId(ctx('w12'), true), {
     status: 405,
-    headers: { Allow: 'GET' },
+    headers: { Allow: 'GET, DELETE' },
   });
 
   assert.throws(() => galleryPictureId(ctx('w12')), { status: 404 });

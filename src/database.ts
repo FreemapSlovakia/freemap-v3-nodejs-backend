@@ -371,6 +371,15 @@ export async function initDatabase() {
       viewCount INT UNSIGNED NOT NULL
     ) ENGINE=InnoDB`,
 
+    // Wikimedia photos deleted by a moderator, which the monthly import leaves
+    // out. To restore one, delete its row; the next import brings it back.
+    sql`CREATE TABLE IF NOT EXISTS wikimediaDeleted (
+      pageId INT UNSIGNED NOT NULL PRIMARY KEY,
+      userId INT UNSIGNED NULL,
+      deletedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (userId) REFERENCES user (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB`,
+
     sql`CREATE TABLE IF NOT EXISTS trackingDevice (
       id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
       userId INT UNSIGNED NOT NULL,

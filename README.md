@@ -356,6 +356,9 @@ photo count and how far it moved on success, the error on failure. A failed run
 leaves the gallery untouched: the freshly built table is only swapped in at the
 very last step.
 
+Photos a moderator deleted are listed in `wikimediaDeleted` and left out of every
+import. To restore one, delete its row; the next import brings it back.
+
 `enable --now` does **not** import anything — it only starts the timer, and the
 first import happens on the next 8th. `Persistent=true` catches up a run missed
 while the machine was off, but it has nothing to catch up on the first enable:

@@ -650,6 +650,9 @@ function assertStaged(count: number, dump: string): void {
 export async function importWikimedia(): Promise<ImportStats> {
   const started = Date.now();
 
+  // Created by the API's start; fails now rather than hours later at the swap.
+  await pool.query(sql`SELECT 1 FROM wikimediaDeleted LIMIT 1`);
+
   await pool.query(sql`DROP TABLE IF EXISTS wm_stage`);
   await pool.query(sql`DROP TABLE IF EXISTS wm_keep`);
   await pool.query(sql`DROP TABLE IF EXISTS wm_img`);
@@ -910,6 +913,14 @@ async function buildFinalTable(
   await pool.query(
     sql`DROP TABLE IF EXISTS wikimediaPicture_old, wikimediaFile_old`,
   );
+
+  // Right before the swap, to catch photos deleted while the import ran.
+  // TODO: one deleted between this and the swap stays until the next import.
+  await pool.query(sql`DELETE p FROM wikimediaPicture_new p
+    JOIN wikimediaDeleted d ON d.pageId = p.pageId`);
+
+  await pool.query(sql`DELETE f FROM wikimediaFile_new f
+    JOIN wikimediaDeleted d ON d.pageId = f.pageId`);
 
   await pool.query(sql`RENAME TABLE
     wikimediaPicture TO wikimediaPicture_old,
