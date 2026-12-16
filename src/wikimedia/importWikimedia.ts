@@ -8,6 +8,7 @@ import { pool } from '../database.js';
 import { getEnv, getEnvBoolean, getEnvInteger } from '../env.js';
 import { appLogger } from '../logger.js';
 import { LICENSE_Q_MAP } from '../routers/gallery/wikimediaLicense.js';
+import { WIKIMEDIA_THUMBNAIL_WIDTH } from '../routers/gallery/wikimediaThumbnail.js';
 import {
   failureReport,
   type ImportStats,
@@ -324,10 +325,11 @@ function extractAzimuth(metadata: SqlValue): number | null {
 
 /**
  * `image` rows whose title is (probably) kept → `[title, capturedAt,
- * uploadedAt, authorId, azimuth]`. All from the row's EXIF/columns: capturedAt
- * from `DateTimeOriginal` and azimuth from `GPSImgDirection` (both in the JSON
- * `img_metadata`), uploadedAt from `img_timestamp`, authorId from the numeric
- * `img_actor` (the actor *name* isn't in any public Commons dump). `titleBits`
+ * uploadedAt, authorId, azimuth, narrow]`. All from the row's EXIF/columns:
+ * capturedAt from `DateTimeOriginal` and azimuth from `GPSImgDirection` (both in
+ * the JSON `img_metadata`), uploadedAt from `img_timestamp`, authorId from the
+ * numeric `img_actor` (the actor *name* isn't in any public Commons dump),
+ * narrow (too narrow for a thumbnail) from `img_width`. `titleBits`
  * skips the ~99% of Commons files we don't keep; the authoritative filter is the
  * later SQL join on title.
  */
@@ -361,6 +363,7 @@ async function* imageMetaRows(
       parseUploadedAt(values[idx['img_timestamp']]),
       values[idx['img_actor']] ?? null,
       extractAzimuth(metadata),
+      Number(values[idx['img_width']]) <= WIKIMEDIA_THUMBNAIL_WIDTH ? 1 : 0,
     ];
   }
 }
@@ -651,7 +654,9 @@ export async function importWikimedia(): Promise<ImportStats> {
   await pool.query(sql`DROP TABLE IF EXISTS wm_keep`);
   await pool.query(sql`DROP TABLE IF EXISTS wm_img`);
   await pool.query(sql`DROP TABLE IF EXISTS wm_sdc`);
-  await pool.query(sql`DROP TABLE IF EXISTS wikimediaPicture_new`);
+  await pool.query(
+    sql`DROP TABLE IF EXISTS wikimediaPicture_new, wikimediaFile_new`,
+  );
 
   // Heap staging table — no primary key so the (page-id-random) geo_tags rows
   // append sequentially instead of thrashing a clustered index.
@@ -675,7 +680,8 @@ export async function importWikimedia(): Promise<ImportStats> {
     capturedAt DATETIME NULL,
     uploadedAt DATETIME NULL,
     authorId BIGINT UNSIGNED NULL,
-    azimuth SMALLINT UNSIGNED NULL
+    azimuth SMALLINT UNSIGNED NULL,
+    narrow BIT NOT NULL
   ) ENGINE=InnoDB`);
 
   // Per-pageId structured data from the Commons SDC (mediainfo) dump.
@@ -731,7 +737,7 @@ export async function importWikimedia(): Promise<ImportStats> {
   const [imgCount, sdcCount] = await Promise.all([
     loadPass(
       'wm_img',
-      'INSERT INTO wm_img (title, capturedAt, uploadedAt, authorId, azimuth) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO wm_img (title, capturedAt, uploadedAt, authorId, azimuth, narrow) VALUES (?, ?, ?, ?, ?, ?)',
       () => imageMetaRows(titleBits),
     ),
     loadPass(
@@ -761,10 +767,10 @@ export async function importWikimedia(): Promise<ImportStats> {
 }
 
 /**
- * Builds `wikimediaPicture` from the populated `wm_stage`/`wm_keep`/`wm_img`/
- * `wm_sdc` staging tables: batched insert (see {@link PAGEID_BATCH}), index
- * build, and atomic table swap. Idempotent (ADD INDEX IF NOT EXISTS, drops any
- * partial `wikimediaPicture_new` first), so it can be invoked on its own against
+ * Builds `wikimediaPicture` and `wikimediaFile` from the populated `wm_stage`/
+ * `wm_keep`/`wm_img`/`wm_sdc` staging tables: batched insert (see
+ * {@link PAGEID_BATCH}), index build, and atomic table swap. Idempotent (ADD
+ * INDEX IF NOT EXISTS, drops partial tables first), so it can be invoked alone on
  * the staging tables a crashed run leaves behind. Returns the row counts either
  * side of the swap, for the admin report.
  */
@@ -780,8 +786,10 @@ async function buildFinalTable(
     sql`ALTER TABLE wm_img ADD INDEX IF NOT EXISTS wm_img_title (title)`,
   );
 
-  // Drop a partial table a previous crashed insert may have left behind.
-  await pool.query(sql`DROP TABLE IF EXISTS wikimediaPicture_new`);
+  // Drop partial tables a previous crashed insert may have left behind.
+  await pool.query(
+    sql`DROP TABLE IF EXISTS wikimediaPicture_new, wikimediaFile_new`,
+  );
 
   // Final table: inner-join keeps only photo pageIds, the LEFT JOINs attach the
   // image-dump and SDC metadata (NULL when unmatched), INSERT IGNORE dedups on
@@ -797,6 +805,13 @@ async function buildFinalTable(
     authorId BIGINT UNSIGNED NULL,
     azimuth SMALLINT UNSIGNED NULL,
     licenseId INT UNSIGNED NULL
+  ) ENGINE=InnoDB`);
+
+  // The file names, for the thumbnails' addresses; see database.ts.
+  await pool.query(sql`CREATE TABLE wikimediaFile_new (
+    pageId INT UNSIGNED NOT NULL PRIMARY KEY,
+    title VARBINARY(255) NOT NULL,
+    narrow BIT NOT NULL
   ) ENGINE=InnoDB`);
 
   // Insert in pageId ranges, one transaction per batch: a single INSERT…SELECT
@@ -829,6 +844,14 @@ async function buildFinalTable(
       LEFT JOIN wm_sdc sdc ON sdc.pageId = s.pageId
       WHERE s.pageId >= ${lo} AND s.pageId < ${lo + PAGEID_BATCH}
       ORDER BY s.pageId`);
+
+    await pool.query(sql`INSERT IGNORE INTO wikimediaFile_new
+        (pageId, title, narrow)
+      SELECT k.pageId, k.title, COALESCE(i.narrow, 0)
+      FROM wm_keep k
+      LEFT JOIN wm_img i ON i.title = k.title
+      WHERE k.pageId >= ${lo} AND k.pageId < ${lo + PAGEID_BATCH}
+      ORDER BY k.pageId`);
   }
 
   // Counted on `wikimediaPicture_new` rather than after the RENAME, which keeps
@@ -881,19 +904,28 @@ async function buildFinalTable(
     INDEX wikimediaPicture_uploadedAt (uploadedAt)
   ) ENGINE=InnoDB`);
 
-  await pool.query(sql`DROP TABLE IF EXISTS wikimediaPicture_old`);
+  await pool.query(sql`CREATE TABLE IF NOT EXISTS wikimediaFile
+    LIKE wikimediaFile_new`);
+
+  await pool.query(
+    sql`DROP TABLE IF EXISTS wikimediaPicture_old, wikimediaFile_old`,
+  );
 
   await pool.query(sql`RENAME TABLE
     wikimediaPicture TO wikimediaPicture_old,
-    wikimediaPicture_new TO wikimediaPicture`);
+    wikimediaPicture_new TO wikimediaPicture,
+    wikimediaFile TO wikimediaFile_old,
+    wikimediaFile_new TO wikimediaFile`);
 
   // Past the commit point: the new table is live and the import has succeeded.
   // A leftover `_old` table is wasted disk and nothing worse — the next run
   // drops it — so this must never turn a published import into a reported
   // failure, which would mail the admins a body that is now simply untrue.
-  await pool.query(sql`DROP TABLE wikimediaPicture_old`).catch((err) => {
-    logger.warn(err, 'Could not drop wikimediaPicture_old; the next run will');
-  });
+  await pool
+    .query(sql`DROP TABLE wikimediaPicture_old, wikimediaFile_old`)
+    .catch((err) => {
+      logger.warn(err, 'Could not drop the _old tables; the next run will');
+    });
 
   logger.info(
     `Wikimedia import done: ${live ?? 'unknown'} photos live, was ${previous ?? 'unknown'} (${Math.round((Date.now() - started) / 1000)}s).`,

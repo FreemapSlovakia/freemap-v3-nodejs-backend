@@ -7,12 +7,13 @@ import { pool } from '../../database.js';
 import { appLogger } from '../../logger.js';
 import { registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
-import { galleryPictureId } from './pictureId.js';
+import { PictureIdParamSchema, parsePictureId } from './pictureId.js';
 import {
   ensureThumbnail,
   THUMBNAIL_SIDE,
   UndecodablePictureError,
 } from './thumbnail.js';
+import { wikimediaThumbnailUrl } from './wikimediaThumbnail.js';
 
 export function attachGetPictureThumbnailHandler(router: RouterInstance) {
   registerPath('/gallery/pictures/{id}/thumbnail', {
@@ -22,9 +23,7 @@ export function attachGetPictureThumbnailHandler(router: RouterInstance) {
       description: `Uncropped, its shorter side ${THUMBNAIL_SIDE} px (less for a very wide panorama or a small picture). Public also for a premium picture.`,
       tags: ['gallery'],
       requestParams: {
-        path: z.object({
-          id: z.uint32(),
-        }),
+        path: z.object({ id: PictureIdParamSchema }),
       },
       responses: {
         200: {
@@ -32,6 +31,7 @@ export function attachGetPictureThumbnailHandler(router: RouterInstance) {
             'image/webp': {},
           },
         },
+        302: { description: "to a Wikimedia Commons photo's on Wikimedia" },
         404: { description: 'no such picture' },
       },
     },
@@ -41,7 +41,31 @@ export function attachGetPictureThumbnailHandler(router: RouterInstance) {
     '/pictures/:id/thumbnail',
     acceptValidator('image/webp'),
     async (ctx) => {
-      const id = galleryPictureId(ctx);
+      const ref = parsePictureId(ctx.params.id ?? '');
+
+      if (!ref) {
+        return ctx.throw(404, 'no such picture');
+      }
+
+      if (ref.source === 'wikimedia') {
+        const [file] = await pool.query<{ title: Buffer; narrow: boolean }[]>(
+          sql`SELECT title, narrow FROM wikimediaFile WHERE pageId = ${ref.pageId}`,
+        );
+
+        if (!file) {
+          return ctx.throw(404, 'no such picture');
+        }
+
+        ctx.set('Access-Control-Allow-Origin', '*');
+
+        ctx.set('Cache-Control', 'public, max-age=86400');
+
+        ctx.redirect(wikimediaThumbnailUrl(file.title, file.narrow));
+
+        return;
+      }
+
+      const { id } = ref;
 
       const [row] = await pool.query<{ pathname: string }[]>(
         sql`SELECT pathname FROM picture WHERE id = ${id}`,

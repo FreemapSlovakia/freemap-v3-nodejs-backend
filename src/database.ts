@@ -324,6 +324,15 @@ export async function initDatabase() {
       KEY wikimediaPicture_uploadedAt (uploadedAt)
     ) ENGINE=InnoDB`,
 
+    // The photos' file names, for their thumbnails' addresses; apart from
+    // `wikimediaPicture`, whose rows every map view scans. Both are rebuilt and
+    // swapped together by the monthly import.
+    sql`CREATE TABLE IF NOT EXISTS wikimediaFile (
+      pageId INT UNSIGNED NOT NULL PRIMARY KEY,
+      title VARBINARY(255) NOT NULL,
+      narrow BIT NOT NULL
+    ) ENGINE=InnoDB`,
+
     // Ratings for Wikimedia photos. Keyed on the stable Commons pageId and kept
     // deliberately independent of `wikimediaPicture` (no FK) so the monthly
     // table swap never disturbs them; ratings whose photo later disappears from
