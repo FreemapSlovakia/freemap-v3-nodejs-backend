@@ -15,8 +15,8 @@ import { AUTH_OPTIONAL, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
 import { hasRole } from '../../roles.js';
 import { withMergedUsers } from '../../userAlias.js';
-import { EXIF_VIEW_FIELDS } from './exifView.js';
 import { LicenseSchema } from './licenses.js';
+import { VIEW_FIELDS } from './pictureView.js';
 import {
   bayesM,
   ratingExp,
@@ -104,7 +104,7 @@ const fieldValues = [
   'hmac',
   'license',
   'lastCommentedAt',
-  ...EXIF_VIEW_FIELDS,
+  ...VIEW_FIELDS,
 ] as const;
 
 export type BBoxQuery = z.infer<typeof BBoxQuerySchema>;
@@ -207,6 +207,8 @@ const BboxRowSchema = z.array(
     focalLength35: z.number().nullish(),
     pitch: z.number().nullish(),
     exifAzimuth: z.number().nullish(),
+    width: z.number().nullish(),
+    height: z.number().nullish(),
   }),
 );
 

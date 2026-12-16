@@ -28,6 +28,9 @@ message Picture {
   optional uint32 focal_length35 = 20;
   optional float pitch = 21;
   optional float exif_azimuth = 22;
+  // An own photo's, in pixels as it is seen.
+  optional uint32 width = 23;
+  optional uint32 height = 24;
 }
 
 message PicturesResponse {

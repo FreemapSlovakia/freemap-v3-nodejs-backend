@@ -14,8 +14,8 @@ import { AUTH_OPTIONAL, registerPath } from '../../openapi.js';
 import { acceptValidator } from '../../requestValidators.js';
 import { zDateToIso, zNullableDateToIso } from '../../types.js';
 import { picturesDir } from './constants.js';
-import { EXIF_VIEW_FIELDS } from './exifView.js';
 import { PictureIdParamSchema, parsePictureId } from './pictureId.js';
+import { VIEW_FIELDS } from './pictureView.js';
 import { ratingExp, ratingSubquery } from './ratingConstants.js';
 import {
   LangQuerySchema,
@@ -72,12 +72,14 @@ const PictureDbRowSchema = z.object({
     .describe(
       'the direction in the EXIF, where `azimuth` may be edited; if asked',
     ),
+  width: z.number().nullish().describe('in px, as seen; if asked'),
+  height: z.number().nullish().describe('in px, as seen; if asked'),
 });
 
 /** What is sent only where `fields` asks for it. */
 const FieldsSchema = z.preprocess(
   (v) => (Array.isArray(v) ? v : v ? [v] : []),
-  z.array(z.enum(EXIF_VIEW_FIELDS)),
+  z.array(z.enum(VIEW_FIELDS)),
 );
 
 const UserSchema = z.strictObject({
@@ -289,6 +291,8 @@ export function attachGetPictureHandler(router: RouterInstance) {
         focalLength35: row.focalLength35,
         pitch: row.pitch,
         exifAzimuth: row.exifAzimuth,
+        width: row.width,
+        height: row.height,
         hmac:
           premium && secret
             ? createHmac('sha256', secret)

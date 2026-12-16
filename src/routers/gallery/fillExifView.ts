@@ -1,6 +1,8 @@
-// Fills in what `exifView` reads of the pictures uploaded before it was read at
-// the upload, the newest first. Can be run again; given an id, it goes on from
-// the pictures before it.
+// Fills in what `exifView` and `pictureSize` read of the pictures uploaded before
+// it was read at the upload, the newest first. Can be run again; given an id, it
+// goes on from the pictures before it.
+
+import '../../scriptPool.js';
 
 import { open } from 'node:fs/promises';
 import ExifReader from 'exifreader';
@@ -10,6 +12,7 @@ import { pool } from '../../database.js';
 import { appLogger } from '../../logger.js';
 import { picturesDir } from './constants.js';
 import { exifView } from './exifView.js';
+import { pictureSize } from './pictureView.js';
 
 const logger = appLogger.child({ module: 'fillExifView' });
 
@@ -80,27 +83,35 @@ while (true) {
 
         stats.read++;
 
+        const { width, height } = await pictureSize(
+          `${picturesDir}/${pathname}`,
+        );
+
+        let view = exifView({});
+
         try {
-          const { focalLength35, pitch, exifAzimuth } = exifView(
-            ExifReader.load(head),
-          );
-
-          const values = [focalLength35, pitch, exifAzimuth];
-
-          if (values.some((value) => value !== null)) {
-            found.push([...values, id]);
-          }
+          view = exifView(ExifReader.load(head));
         } catch {
           // No EXIF, mostly.
           stats.unreadable++;
+        }
+
+        const { focalLength35, pitch, exifAzimuth } = view;
+
+        const values = [focalLength35, pitch, exifAzimuth, width, height];
+
+        if (values.some((value) => value !== null)) {
+          found.push([...values, id]);
         }
       }
     }),
   );
 
   if (found.length) {
+    // Keeping what is there: values from an upload's whole file, and the size of
+    // a picture rotated since it was read.
     await pool.batch(
-      'UPDATE picture SET focalLength35 = ?, pitch = ?, exifAzimuth = ? WHERE id = ?',
+      'UPDATE picture SET focalLength35 = COALESCE(?, focalLength35), pitch = COALESCE(?, pitch), exifAzimuth = COALESCE(?, exifAzimuth), width = COALESCE(width, ?), height = COALESCE(height, ?) WHERE id = ?',
       found,
     );
 

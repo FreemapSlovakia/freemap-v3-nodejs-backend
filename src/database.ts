@@ -216,6 +216,8 @@ export async function initDatabase() {
       focalLength35 SMALLINT UNSIGNED NULL,
       pitch FLOAT NULL,
       exifAzimuth FLOAT NULL,
+      width SMALLINT UNSIGNED NULL,
+      height SMALLINT UNSIGNED NULL,
       FOREIGN KEY (userId) REFERENCES user (id) ON DELETE CASCADE,
       INDEX picPano (pano),
       INDEX picPremium (premium),
@@ -739,6 +741,8 @@ export async function initDatabase() {
     'ALTER TABLE picture ADD COLUMN IF NOT EXISTS viewCount INT UNSIGNED NOT NULL DEFAULT 0',
 
     'ALTER TABLE picture ADD COLUMN IF NOT EXISTS focalLength35 SMALLINT UNSIGNED NULL, ADD COLUMN IF NOT EXISTS pitch FLOAT NULL, ADD COLUMN IF NOT EXISTS exifAzimuth FLOAT NULL',
+
+    'ALTER TABLE picture ADD COLUMN IF NOT EXISTS width SMALLINT UNSIGNED NULL, ADD COLUMN IF NOT EXISTS height SMALLINT UNSIGNED NULL',
 
     'ALTER TABLE user ADD COLUMN IF NOT EXISTS sendEventEmails BIT NOT NULL DEFAULT true AFTER sendGalleryEmails',
 

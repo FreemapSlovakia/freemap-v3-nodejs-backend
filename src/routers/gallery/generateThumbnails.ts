@@ -2,6 +2,8 @@
 // picture, the newest first, or only of those whose ids a file lists, one per
 // line. Can be stopped and run again; what is done is skipped.
 
+import '../../scriptPool.js';
+
 import { readFile, stat } from 'node:fs/promises';
 import sql, { join } from 'sql-template-tag';
 import z from 'zod';

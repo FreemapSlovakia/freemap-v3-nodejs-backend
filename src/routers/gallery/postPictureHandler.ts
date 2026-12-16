@@ -16,6 +16,7 @@ import { acceptValidator } from '../../requestValidators.js';
 import { picturesDir } from '../../routers/gallery/constants.js';
 import { exifView } from './exifView.js';
 import { DEFAULT_PHOTO_LICENSE, LicenseSchema } from './licenses.js';
+import { pictureSize } from './pictureView.js';
 import { RotationSchema, rotateJpeg } from './rotation.js';
 import { setPictureTags } from './tags.js';
 
@@ -268,6 +269,8 @@ export function attachPostPictureHandler(router: RouterInstance) {
 
           const { focalLength35, pitch, exifAzimuth } = exifView(exif);
 
+          const { width, height } = await pictureSize(outPath);
+
           const id = await runInTransaction(async (conn) => {
             const { insertId } = await conn.query<{ insertId: number }>(sql`
               INSERT INTO picture SET
@@ -284,7 +287,9 @@ export function attachPostPictureHandler(router: RouterInstance) {
                 license = ${license},
                 focalLength35 = ${focalLength35},
                 pitch = ${pitch},
-                exifAzimuth = ${exifAzimuth}
+                exifAzimuth = ${exifAzimuth},
+                width = ${width},
+                height = ${height}
             `);
 
             await conn.query<unknown>(

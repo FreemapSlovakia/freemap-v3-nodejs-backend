@@ -9,6 +9,7 @@ import { isOwnerOrRole } from '../../roles.js';
 import { picturesDir } from './constants.js';
 import { LicenseSchema } from './licenses.js';
 import { galleryPictureId, PictureIdParamSchema } from './pictureId.js';
+import { pictureSize } from './pictureView.js';
 import { RotationSchema, rotateJpeg } from './rotation.js';
 import { setPictureTags } from './tags.js';
 
@@ -141,12 +142,19 @@ export function attachPutPictureHandler(router: RouterInstance) {
 
         // Last, and under the row lock, which serializes concurrent rotations;
         // the new mtime changes the image's ETag.
-        // TODO: a PUT retried after a lost 204 turns the photo again.
+        // TODO: a PUT retried after a lost 204 turns the photo again; a failed
+        // commit leaves the file turned and the old size stored.
         if (rotation && !rows[0].pano) {
           const path = `${picturesDir}/${rows[0].pathname}`;
 
           try {
             await rotateJpeg(path, `${path}.tmp`, rotation);
+
+            const { width, height } = await pictureSize(`${path}.tmp`);
+
+            await conn.query<unknown>(
+              sql`UPDATE picture SET width = ${width}, height = ${height} WHERE id = ${id}`,
+            );
 
             await rename(`${path}.tmp`, path);
           } finally {

@@ -8,6 +8,7 @@ import {
   sendBinary,
 } from './getPicturesHandler.js';
 import { encodePointTile, type MvtPoint, tileBBox, toTile } from './mvt.js';
+import { horizontalFov } from './pictureView.js';
 import {
   rankOf,
   THIN_BELOW_ZOOM,
@@ -30,7 +31,11 @@ const POINT_FIELDS = [
   'createdAt',
   'userId',
   'license',
+  // How wide an own photo looks, in degrees (`horizontalFov`).
+  'fov',
 ] as const;
+
+const FOV_FIELDS = ['focalLength35', 'width', 'height', 'pano'] as const;
 
 const TileQuerySchema = z.object({
   ...CommonQuerySchema.shape,
@@ -94,7 +99,14 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
           ...filter,
           by: 'bbox',
           bbox: [...bbox],
-          fields: [...(filter.fields ?? []), 'id'],
+          fields: [
+            ...new Set([
+              'id' as const,
+              ...(filter.fields ?? []).flatMap((field) =>
+                field === 'fov' ? FOV_FIELDS : field,
+              ),
+            ]),
+          ],
         },
         true,
         true,
@@ -156,6 +168,8 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
             userId: picture.userId,
             authorId: picture.authorId,
             license: picture.license,
+            fov:
+              'focalLength35' in picture ? horizontalFov(picture) : undefined,
           },
         };
       });
