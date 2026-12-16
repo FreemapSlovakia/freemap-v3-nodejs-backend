@@ -4,11 +4,13 @@ import sql from 'sql-template-tag';
 import z from 'zod';
 import { authenticator } from '../../authenticator.js';
 import { runInTransaction } from '../../database.js';
+import { appLogger } from '../../logger.js';
 import { forgetTarget } from '../../mailWatch.js';
 import { AUTH_REQUIRED, registerPath } from '../../openapi.js';
 import { isOwnerOrRole } from '../../roles.js';
 import { picturesDir } from '../gallery/constants.js';
 import { galleryPictureId, PictureIdParamSchema } from './pictureId.js';
+import { removeThumbnail } from './thumbnail.js';
 
 export function attachDeletePictureHandler(router: RouterInstance) {
   registerPath('/gallery/pictures/{id}', {
@@ -58,6 +60,13 @@ export function attachDeletePictureHandler(router: RouterInstance) {
       });
 
       await unlink(`${picturesDir}/${pathname}`);
+
+      await removeThumbnail(pathname).catch((err) => {
+        appLogger.error(
+          { err, pictureId: id, reqId: ctx.reqId },
+          'Error deleting picture thumbnail.',
+        );
+      });
 
       ctx.status = 204;
     },

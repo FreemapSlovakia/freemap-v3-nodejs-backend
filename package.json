@@ -30,6 +30,7 @@
     "dev:serve": "pnpm run copy:assets && node --enable-source-maps --import ./scripts/dev-env.mjs --import ./build/instrument.js build/index.js | pino-pretty -S -t -i hostname,pid",
     "dev": "tsc-watch --onSuccess \"pnpm run dev:serve\"",
     "import:wikimedia": "node --enable-source-maps --import ./scripts/dev-env.mjs build/wikimedia/importWikimedia.js",
+    "generate:thumbnails": "node --enable-source-maps --import ./scripts/dev-env.mjs build/routers/gallery/generateThumbnails.js",
     "deploy": "ssh ${DEPLOY_SSH_HOST:-freemap-fm6} 'cd /home/freemap/freemap-v3-nodejs-backend && git pull --ff-only && bash scripts/remote-deploy.sh'",
     "precommit": "lint-staged",
     "lint": "biome check --error-on-warnings",

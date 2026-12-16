@@ -97,6 +97,9 @@ export function attachGetPictureImageHandler(router: RouterInstance) {
 
       ctx.append('Vary', 'Width');
 
+      // Other sites draw them in WebGL, which takes only a CORS image.
+      ctx.set('Access-Control-Allow-Origin', '*');
+
       ctx.type = 'image/jpeg';
 
       const requested = parseInt(

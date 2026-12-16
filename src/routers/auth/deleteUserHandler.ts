@@ -8,6 +8,7 @@ import { AUTH_REQUIRED, registerPath } from '../../openapi.js';
 import { revokeOsmTokenLater } from '../../osm.js';
 import { removeCover } from '../events/cover.js';
 import { picturesDir } from '../gallery/constants.js';
+import { removeThumbnail } from '../gallery/thumbnail.js';
 
 export function attachDeleteUserHandler(router: RouterInstance) {
   registerPath('/auth/settings', {
@@ -55,11 +56,15 @@ export function attachDeleteUserHandler(router: RouterInstance) {
 
     // Only once committed: a rolled-back or retried deletion keeps them.
     await Promise.all(
-      pathnames.map((pathname) =>
-        unlink(`${picturesDir}/${pathname}`).catch((err) => {
+      pathnames.map(async (pathname) => {
+        await unlink(`${picturesDir}/${pathname}`).catch((err) => {
           logger.error({ err }, 'Error deleting picture.');
-        }),
-      ),
+        });
+
+        await removeThumbnail(pathname).catch((err) => {
+          logger.error({ err }, 'Error deleting picture thumbnail.');
+        });
+      }),
     );
 
     // Gone with the row, it could never be revoked later.

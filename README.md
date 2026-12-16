@@ -97,6 +97,11 @@ pnpm start | pnpm exec pino-pretty
 ### File storage
 
 - `PICTURES_DIRECTORY` — directory where uploaded gallery pictures are stored.
+- `PICTURE_THUMBNAILS_DIRECTORY` — where the gallery's thumbnails are kept, made
+  on their first request (default `data/picture-thumbnails`). Safe to delete;
+  no need to back it up. `pnpm generate:thumbnails [ids-file]` makes the missing
+  ones ahead, of every picture or of the ids listed one per line; stopped, it
+  can be run again.
 - `EVENT_COVERS_DIRECTORY` — directory where event cover images are stored.
 - `TRACKLOGS_DIRECTORY` — directory where uploaded GPX track logs are stored.
 - `ELEVATION_DATA_DIRECTORY` — directory containing HGT elevation tiles used by
