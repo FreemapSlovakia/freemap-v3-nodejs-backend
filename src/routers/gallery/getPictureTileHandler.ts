@@ -47,11 +47,13 @@ const TileQuerySchema = z.object({
   thin: z.enum(THIN_ORDERS).optional(),
 });
 
+// A tile below covers too much to list all its photos. The client's photos start
+// at it, or under it when its pixel-exact grid is shifted down.
+const UNTHINNED_FROM_ZOOM = 9;
+
 const TileParamsSchema = z
   .object({
-    // As the client asks, its 512 px tiles one zoom under Leaflet's 10: a tile
-    // below covers too much to list its photos.
-    z: z.coerce.number().int().min(9).max(22),
+    z: z.coerce.number().int().min(8).max(22),
     x: z.coerce.number().int().min(0),
     y: z.coerce.number().int().min(0),
   })
@@ -87,12 +89,17 @@ export function attachGetPictureTileHandler(router: RouterInstance) {
 
       const { z: zoom, x, y } = params;
 
+      if (zoom < UNTHINNED_FROM_ZOOM && !filter.thin) {
+        return ctx.throw(400, 'thin is required at this zoom');
+      }
+
       const bbox = tileBBox(zoom, x, y, BUFFER);
 
       const thin = zoom < THIN_BELOW_ZOOM ? filter.thin : undefined;
 
       // TODO in a dense area the Wikimedia arm's cap returns a different subset
-      // per tile, so a dot in one tile's buffer may be missing from the next.
+      // per tile, so a dot in one tile's buffer may be missing from the next, and
+      // a zoom 8 tile may show them in a part of it only.
       const pictures = await bboxPictures(
         ctx,
         {
