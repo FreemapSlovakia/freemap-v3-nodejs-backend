@@ -239,7 +239,8 @@ async function markDuplicates(results, source) {
     // Within a day (sources disagree by one): within 10 km sharing half the
     // shorter title's words, as a club may run two events from one place and
     // "Novoroční výstup" is everywhere; or within 30 km by the same title, as
-    // a source may place the start elsewhere.
+    // a source may place the start elsewhere, even in the club's home: 60 km
+    // when the day, the length and the organizer named are the same too.
     const dup = existing.find((e) => {
       if (Math.abs(daysBetween(e.day, day)) > 1) {
         return false;
@@ -251,9 +252,24 @@ async function markDuplicates(results, source) {
 
       const shared = other.intersection(words).size;
 
-      return km < 10
-        ? shared * 2 >= Math.min(other.size, words.size)
-        : km < 30 && shared === Math.max(other.size, words.size);
+      // Titles of short words only have none to compare.
+      if (!shared) {
+        return false;
+      }
+
+      if (km < 10) {
+        return shared * 2 >= Math.min(other.size, words.size);
+      }
+
+      const sameTrip =
+        e.day === day &&
+        !!e.distance &&
+        e.distance === r.body.distance &&
+        !!r.body.description?.includes(e.user.name);
+
+      return (
+        km < (sameTrip ? 60 : 30) && shared === Math.max(other.size, words.size)
+      );
     });
 
     if (dup) {
