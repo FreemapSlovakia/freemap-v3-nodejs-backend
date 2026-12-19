@@ -13,16 +13,30 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import datatourisme from './event-sources/datatourisme.mjs';
+import dvl from './event-sources/dvl.mjs';
 import dvv from './event-sources/dvv.mjs';
 import { daysBetween, isDate, USER_AGENT } from './event-sources/fetch.mjs';
 import kct from './event-sources/kct.mjs';
 import kst from './event-sources/kst.mjs';
 import kstRegions from './event-sources/kstRegions.mjs';
+import naturfreunde from './event-sources/naturfreunde.mjs';
 import suedtirol from './event-sources/suedtirol.mjs';
+import sww from './event-sources/sww.mjs';
 import ttt from './event-sources/ttt.mjs';
 
 // The KST yearbook before its regions', which defer to it.
-const SOURCES = [kct, kst, kstRegions, ttt, datatourisme, dvv, suedtirol];
+const SOURCES = [
+  kct,
+  kst,
+  kstRegions,
+  ttt,
+  datatourisme,
+  dvv,
+  suedtirol,
+  dvl,
+  sww,
+  naturfreunde,
+];
 
 const API_URL = process.env.API_URL ?? 'https://backend.freemap.sk';
 
@@ -71,7 +85,8 @@ const outPath = args.out ?? 'events.json';
 
 const sources = args.source
   ? SOURCES.filter((s) => s.key === args.source)
-  : SOURCES;
+  : // One waiting for its owner's consent runs only when asked for.
+    SOURCES.filter((s) => s.enabled !== false);
 
 if (!sources.length) {
   throw new Error(`--source is one of ${SOURCES.map((s) => s.key).join(', ')}`);
@@ -325,7 +340,7 @@ async function sync(source, results, complete) {
   // time (a page failing, Photon down); a harvested copy of a hand-entered
   // event goes.
   const kept = new Set(
-    results.filter((r) => !r.duplicateOf).map((r) => r.sourceKey),
+    results.filter((r) => !r.duplicateOf && !r.gone).map((r) => r.sourceKey),
   );
 
   const ours = await api(
@@ -334,13 +349,16 @@ async function sync(source, results, complete) {
   );
 
   // A part of the source that failed (`keeps`, a sourceKey prefix) keeps all
-  // its events.
+  // its events, but those the source says are off (`gone`).
+  const off = new Set(results.filter((r) => r.gone).map((r) => r.sourceKey));
+
   const keeps = results.flatMap((r) => (r.keeps ? [r.keeps] : []));
 
   const gone = ours.filter(
     (e) =>
       !kept.has(e.sourceKey) &&
-      !keeps.some((prefix) => e.sourceKey.startsWith(prefix)),
+      (off.has(e.sourceKey) ||
+        !keeps.some((prefix) => e.sourceKey.startsWith(prefix))),
   );
 
   // A source answering with far fewer events is broken, not emptied.
@@ -372,6 +390,17 @@ let failed = false;
 for (const source of sources) {
   let results;
 
+  // Not read only to find there is nobody to post for.
+  if (args.post && source.organizerId == null) {
+    console.error(
+      `${source.key}: no organizerId yet; run with --create-organizer first`,
+    );
+
+    failed = true;
+
+    continue;
+  }
+
   // One broken source doesn't stop the others.
   try {
     results = await source.harvest({ from, to, limit, today, cacheDir });
@@ -391,7 +420,7 @@ for (const source of sources) {
 
   console.error(
     `${source.key}: ${results.length} events: ${count((r) => r.body && !r.duplicateOf)} new, ` +
-      `${count((r) => r.duplicateOf)} duplicates, ${count((r) => !r.body && !r.failed)} without a place, ` +
+      `${count((r) => r.duplicateOf)} duplicates, ${count((r) => !r.body && !r.failed && !r.gone)} without a place, ` +
       `${count((r) => r.failed)} failed; ${count((r) => r.body?.dateOnly)} date only`,
   );
 

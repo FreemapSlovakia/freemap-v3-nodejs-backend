@@ -19,9 +19,9 @@ permissions:
 jobs:
   harvest:
     # Where the pages and LLM answers stay cached between runs; an empty cache
-    # reads all of KČT's pages, about 40 minutes.
+    # reads every page, over three hours: 10 s between two of some sites.
     runs-on: [ self-hosted, fm5 ]
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:

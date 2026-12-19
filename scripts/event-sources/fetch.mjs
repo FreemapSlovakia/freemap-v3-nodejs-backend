@@ -78,13 +78,17 @@ async function politeRequest(url, headers, form) {
 
   return fetch(url, {
     headers: { 'User-Agent': USER_AGENT, ...headers },
-    ...(form && { method: 'POST', body: new URLSearchParams(form) }),
+    ...(form && {
+      method: 'POST',
+      body: typeof form === 'string' ? form : new URLSearchParams(form),
+    }),
   });
 }
 
 /**
  * `headers` for an API key, kept out of the URL and so out of the logs;
- * `form` posts those fields, for a page that lists by a form.
+ * `form` posts those fields, for a page that lists by a form, or a string as
+ * it is, with its Content-Type in `headers`.
  */
 export async function politeFetch(url, headers = {}, form = undefined) {
   return (await politeResponse(url, headers, form)).text();
@@ -190,13 +194,62 @@ export async function assertAllowed(url) {
     );
 
   if (rule && !rule.allow) {
-    throw new Error(`${url}: disallowed by robots.txt`);
+    throw Object.assign(new Error(`${url}: disallowed by robots.txt`), {
+      disallowed: true,
+    });
   }
 }
 
+// The named entities met in the sources' texts, besides XML's own.
+const ENTITIES = {
+  nbsp: ' ',
+  shy: '',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  bull: '•',
+  middot: '·',
+  laquo: '«',
+  raquo: '»',
+  lsquo: '‘',
+  rsquo: '’',
+  sbquo: '‚',
+  ldquo: '“',
+  rdquo: '”',
+  bdquo: '„',
+  euro: '€',
+  deg: '°',
+  szlig: 'ß',
+  uarr: '↑',
+  darr: '↓',
+  rarr: '→',
+  larr: '←',
+  harr: '↔',
+  times: '×',
+  aelig: 'æ',
+  AElig: 'Æ',
+  oslash: 'ø',
+  Oslash: 'Ø',
+};
+
+const COMBINING = {
+  uml: '\u0308',
+  acute: '\u0301',
+  grave: '\u0300',
+  circ: '\u0302',
+  tilde: '\u0303',
+  cedil: '\u0327',
+  ring: '\u030a',
+  caron: '\u030c',
+};
+
 export const decodeEntities = (s) =>
   s
-    .replace(/&nbsp;/g, ' ')
+    .replace(
+      /&([a-z])(uml|acute|grave|circ|tilde|cedil|ring|caron);/gi,
+      (_, letter, mark) => (letter + COMBINING[mark]).normalize('NFC'),
+    )
+    .replace(/&(\w+);/g, (entity, name) => ENTITIES[name] ?? entity)
     .replace(/&#0*39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
@@ -261,12 +314,20 @@ export const distanceKm = (a, b) => {
   return 12742 * Math.asin(Math.sqrt(x));
 };
 
-/** Photon's hits for `query` in `countrycode`, as `{ name, type, point }`. */
-export async function geocodeAll(query, countrycode) {
+/**
+ * Photon's hits for `query` in `countrycode`, those by `near` preferred, as
+ * `{ name, type, peak, admin, station, state, point }`.
+ */
+export async function geocodeAll(query, countrycode, near) {
   const url = new URL('/api', PHOTON_URL);
 
   url.searchParams.set('q', query);
   url.searchParams.set('limit', '10');
+
+  if (near) {
+    url.searchParams.set('lat', String(near.lat));
+    url.searchParams.set('lon', String(near.lon));
+  }
 
   const { features } = JSON.parse(await politeFetch(url.href));
 
@@ -278,6 +339,11 @@ export async function geocodeAll(query, countrycode) {
       peak:
         f.properties.osm_key === 'natural' &&
         ['peak', 'hill', 'volcano'].includes(f.properties.osm_value),
+      admin:
+        f.properties.osm_key === 'boundary' &&
+        f.properties.osm_value === 'administrative',
+      station: f.properties.osm_key === 'railway',
+      state: f.properties.state ?? null,
       point: { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] },
     }));
 }
@@ -286,7 +352,7 @@ export async function geocodeAll(query, countrycode) {
 export const plain = (s) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-const LOCALITY_TYPES = new Set([
+export const LOCALITY_TYPES = new Set([
   'city',
   'town',
   'village',

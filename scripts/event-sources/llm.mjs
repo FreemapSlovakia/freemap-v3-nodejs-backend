@@ -27,6 +27,30 @@ const PlaceSchema = z.object({
 // Bumped when the schema or the prompt changes, so cached answers are asked again.
 const VERSION = 3;
 
+const TimedPlaceSchema = z.object({
+  ...PlaceSchema.shape,
+  /** HH:MM when they meet at that place; null if unsaid. */
+  time: z.string().nullable(),
+});
+
+// An input's wording keys its cached answer, so it also tells languages apart.
+const LANGUAGES = {
+  sk: {
+    schema: PlaceSchema,
+    input: ({ title, organizer, text }) =>
+      `Názov: ${title}\nOrganizátor: ${organizer}\nText: ${text}`,
+    system:
+      'You read Slovak and Czech hiking event announcements. Give where the participants meet at the start, as a map would name it: the place (a station, square, chalet, summit, car park) and the municipality, both in the nominative case, without prepositions. "Odchod z námestia v Mýtnej" is place "námestie", municipality "Mýtna"; "Stretnutie na vrchole" of "Výstup na Babiu horu" is place "Babia hora". Use only what the text says; where it says neither, give null. Separately, for a walk to a summit, give that summit in the nominative ("Výstup na Babiu horu" is summit "Babia hora"); for any other event, null. Also give the organizing club\'s home municipality in the nominative, where its name or the text says it ("Námestovský KST" is "Námestovo"; "KST Turie, obec Turie" is "Turie"); otherwise null.',
+  },
+  de: {
+    schema: TimedPlaceSchema,
+    input: ({ title, organizer, text }) =>
+      `Titel: ${title}\nVeranstalter: ${organizer}\nText: ${text}`,
+    system:
+      'You read Austrian hiking event announcements in German. Give where the walk itself starts, as a map would name it: the place (a station, car park, square, hut, inn) and the municipality, without prepositions. "Treffpunkt: 9:25 Uhr, Bahnhof Puchberg am Schneeberg" is place "Bahnhof Puchberg am Schneeberg", municipality "Puchberg am Schneeberg", time "09:25". Give the time, as HH:MM, only when the text gives it for that very place, else null. Where the text gives several meeting points, take the one at the start of the walk, never a pick-up for a shared train, bus or car ride before it; if it gives only such a pick-up, take the start from the route described, else null. Use only what the text and title say, nothing you know or guess; where they say neither, give null. Separately, for a walk to a summit, give that summit; for any other event, null. Also give the municipality in the organizing group\'s name ("Naturfreunde Hard" is "Hard"), otherwise null.',
+  },
+};
+
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
 let cache;
@@ -37,11 +61,17 @@ export const llmAvailable = () => client !== null;
 
 /**
  * Where an event's participants meet, from its title and text, as
- * `{ place, municipality, summit, organizerTown }` (any may be null), or null
- * without a key.
+ * `{ place, municipality, summit, organizerTown }` (any may be null), in German
+ * with the `time` they meet there, or null without a key.
  * Answers are cached by their input, so a rerun doesn't ask again.
  */
-export async function meetingPlace({ title, text, organizer, cacheDir }) {
+export async function meetingPlace({
+  title,
+  text,
+  organizer,
+  cacheDir,
+  language = 'sk',
+}) {
   if (!client) {
     return null;
   }
@@ -56,7 +86,7 @@ export async function meetingPlace({ title, text, organizer, cacheDir }) {
     }
   }
 
-  const input = `Názov: ${title}\nOrganizátor: ${organizer}\nText: ${text}`;
+  const input = LANGUAGES[language].input({ title, organizer, text });
 
   const key = createHash('sha256')
     .update(`${MODEL}\n${VERSION}\n${input}`)
@@ -69,9 +99,11 @@ export async function meetingPlace({ title, text, organizer, cacheDir }) {
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 4000,
-    output_config: { effort: 'low', format: zodOutputFormat(PlaceSchema) },
-    system:
-      'You read Slovak and Czech hiking event announcements. Give where the participants meet at the start, as a map would name it: the place (a station, square, chalet, summit, car park) and the municipality, both in the nominative case, without prepositions. "Odchod z námestia v Mýtnej" is place "námestie", municipality "Mýtna"; "Stretnutie na vrchole" of "Výstup na Babiu horu" is place "Babia hora". Use only what the text says; where it says neither, give null. Separately, for a walk to a summit, give that summit in the nominative ("Výstup na Babiu horu" is summit "Babia hora"); for any other event, null. Also give the organizing club\'s home municipality in the nominative, where its name or the text says it ("Námestovský KST" is "Námestovo"; "KST Turie, obec Turie" is "Turie"); otherwise null.',
+    output_config: {
+      effort: 'low',
+      format: zodOutputFormat(LANGUAGES[language].schema),
+    },
+    system: LANGUAGES[language].system,
     messages: [{ role: 'user', content: input }],
   });
 
