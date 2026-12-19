@@ -412,6 +412,36 @@ export function inBbox(
   return lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat;
 }
 
+/**
+ * Bilinear interpolation over the pixels with data, or null when none of them
+ * bears on the point. `dx` and `dy` are the point's offsets from the first one.
+ */
+export function interpolate(
+  [v00, v10, v01, v11]: [number, number, number, number],
+  dx: number,
+  dy: number,
+  nodata: number | null,
+): number | null {
+  let sum = 0;
+
+  let weights = 0;
+
+  for (const [v, w] of [
+    [v00, (1 - dx) * (1 - dy)],
+    [v10, dx * (1 - dy)],
+    [v01, (1 - dx) * dy],
+    [v11, dx * dy],
+  ]) {
+    // NaN marks no data in float rasters, whatever their nodata value
+    if (v !== nodata && !Number.isNaN(v)) {
+      sum += v * w;
+      weights += w;
+    }
+  }
+
+  return weights > 0 ? sum / weights : null;
+}
+
 // Derive the SRTM tile key (e.g. N48E017) covering the given coordinate.
 export function srtmKey(lat: number, lon: number) {
   const alat = Math.abs(lat);

@@ -17,6 +17,7 @@ import {
   createProjector,
   datasetBbox,
   inBbox,
+  interpolate,
   loadElevationSources,
   mergeCredits,
   nameFromDir,
@@ -520,3 +521,21 @@ for (const format of ['GTiff', 'VRT'] as const) {
     assert.ok(Math.abs(lat - 45.1616) < 1e-9, `lat ${lat}`);
   });
 }
+
+test('interpolate: weighs the four pixels', () => {
+  assert.equal(interpolate([0, 10, 20, 30], 0.5, 0.5, -9999), 15);
+  assert.equal(interpolate([0, 10, 20, 30], 0.25, 0, null), 2.5);
+});
+
+test('interpolate: skips nodata and NaN pixels', () => {
+  assert.equal(interpolate([-9999, 10, Number.NaN, 10], 0.5, 0.5, -9999), 10);
+  assert.equal(interpolate([Number.NaN, 7, 7, 7], 0.5, 0.5, Number.NaN), 7);
+
+  const { NaN: n } = Number;
+
+  assert.equal(interpolate([n, n, n, n], 0.5, 0.5, null), null);
+});
+
+test('interpolate: null exactly on a nodata pixel', () => {
+  assert.equal(interpolate([-9999, 5, 6, 7], 0, 0, -9999), null);
+});

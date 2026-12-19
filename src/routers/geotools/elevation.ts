@@ -17,6 +17,7 @@ import {
   createProjector,
   datasetBbox,
   inBbox,
+  interpolate,
   loadElevationSources,
   mergeCredits,
   type ParsedSource,
@@ -646,27 +647,12 @@ async function computeElevation(
   const ix1 = cols - 1; // column offset of x1 within the window (0 or 1)
   const iy1 = rows - 1; // row offset of y1 within the window (0 or 1)
 
-  const nodata = band.noDataValue;
+  const v = (col: number, row: number) => data[row * cols + col];
 
-  const norm = (val: number) => (nodata != null && val === nodata ? null : val);
-
-  const v00 = norm(data[0]);
-  const v10 = norm(data[ix1]);
-  const v01 = norm(data[iy1 * cols]);
-  const v11 = norm(data[iy1 * cols + ix1]);
-
-  const dx = px - x0;
-  const dy = py - y0;
-
-  const weighted = [
-    [v00, (1 - dx) * (1 - dy)],
-    [v01, (1 - dx) * dy],
-    [v10, dx * (1 - dy)],
-    [v11, dx * dy],
-  ].filter((entry): entry is [number, number] => entry[0] !== null);
-
-  return weighted.length
-    ? weighted.reduce((acc, [v, w]) => acc + v * w, 0) /
-        weighted.reduce((acc, [, w]) => acc + w, 0)
-    : null;
+  return interpolate(
+    [v(0, 0), v(ix1, 0), v(0, iy1), v(ix1, iy1)],
+    px - x0,
+    py - y0,
+    band.noDataValue,
+  );
 }
