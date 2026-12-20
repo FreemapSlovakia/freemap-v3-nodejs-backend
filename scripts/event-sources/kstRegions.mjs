@@ -54,11 +54,46 @@ async function zskCalendar(label, year) {
   return href ? new URL(decodeEntities(href), ZSK_PAGE).href : null;
 }
 
+const MONTHS =
+  'január február marec apríl máj jún júl august september október november december'.split(
+    ' ',
+  );
+
+/**
+ * The year of a list naming none ("3.január"): the one, of last year's to next
+ * year's, with the most of its days on a Saturday, then a Sunday.
+ */
+function yearBySaturdays(text, today) {
+  const days = [
+    ...text.matchAll(
+      new RegExp(`(?<!\\d)(\\d{1,2})\\.\\s*(${MONTHS.join('|')})`, 'giu'),
+    ),
+  ].map(([, d, month]) => [Number(d), MONTHS.indexOf(month.toLowerCase()) + 1]);
+
+  const score = (year) =>
+    days.reduce((sum, [d, m]) => {
+      const date = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+      const weekday = isDate(date)
+        ? Temporal.PlainDate.from(date).dayOfWeek
+        : 0;
+
+      return sum + (weekday === 6 ? 2 : weekday === 7 ? 1 : 0);
+    }, 0);
+
+  const year = Number(today.slice(0, 4));
+
+  return days.length
+    ? [year, year + 1, year - 1].toSorted((a, b) => score(b) - score(a))[0]
+    : null;
+}
+
 /**
  * Each region's calendar: `find(year)` gives its URL, or null; `kind` says
  * what is there — a PDF's text, a PDF of scanned pages, or a web page; a
  * `form(year)` is posted to the page. One not `perYear` is read once, for
- * whatever years it holds.
+ * whatever years it holds, or the one `yearOf(text, today)` tells where it names
+ * none; `trim(text)` leaves the list of a page.
  */
 const REGIONS = [
   {
@@ -187,8 +222,28 @@ const REGIONS = [
     center: { lat: 48.66, lon: 20.53 },
     kind: 'page',
     perYear: false,
-    find: async () =>
-      'https://rrkstroznava.estranky.sk/clanky/hlavne-podujatia-kst-regionu-roznava-a-revuca-a-kst/',
+    // By the menu, as the page's address changes with its title.
+    async find() {
+      const home = 'https://rrkstroznava.estranky.sk/';
+
+      await assertAllowed(home);
+
+      const href = /href="([^"]*hlavne-podujatia-kst-region[^"]*)"/.exec(
+        await politeFetch(home),
+      )?.[1];
+
+      if (!href) {
+        throw new Error('roznava: the menu no longer links the calendar');
+      }
+
+      return new URL(decodeEntities(href), home).href;
+    },
+    // The list alone: a visitor counter beside it would have it read anew daily.
+    trim: (text) =>
+      text
+        .slice(Math.max(text.lastIndexOf('Hlavné podujatia klubov KST'), 0))
+        .split('\nFotoalbum')[0],
+    yearOf: yearBySaturdays,
   },
 ];
 
@@ -485,7 +540,9 @@ async function readCalendar(region, year, { perYear, today, cacheDir }) {
     // A page that went missing answers with an error, failing the run.
     const html = await politeFetch(url, {}, region.form?.(year));
 
-    input = { text: pageText(html, today) };
+    const text = pageText(html, today);
+
+    input = { text: region.trim?.(text) ?? text };
   } else {
     let meta = {};
 
@@ -521,7 +578,7 @@ async function readCalendar(region, year, { perYear, today, cacheDir }) {
 
   const events = await calendarEvents({
     ...input,
-    year: perYear ? year : null,
+    year: perYear ? year : (region.yearOf?.(input.text, today) ?? null),
     publisher: region.publisher,
     cacheDir,
   });

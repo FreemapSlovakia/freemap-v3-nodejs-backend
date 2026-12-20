@@ -5,20 +5,36 @@
 // Needs `pdftotext` (poppler-utils).
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   assertAllowed,
   decodeEntities,
   md,
   placeOf,
+  politeFetch,
   politeFetchFile,
   zonedToIso,
 } from './fetch.mjs';
 import { meetingPlace } from './llm.mjs';
 
-const pdfUrl = (year) =>
-  `https://www.kst.sk/userfiles/file/${year}/KST_Rocenka_a_Kalendar_KST_${year}.pdf`;
+const HOME_URL = 'https://www.kst.sk/';
+
+/** The yearbooks the home page links, each under a path of its own, by year. */
+async function yearbooks() {
+  await assertAllowed(HOME_URL);
+
+  const links = (await politeFetch(HOME_URL)).matchAll(
+    /href="([^"]*Rocenka[^"/]*Kalendar[_-]+(?:KST[_-]+)?(20\d\d)[^"/]*\.pdf)"/gi,
+  );
+
+  return new Map(
+    [...links].map(([, href, year]) => [
+      Number(year),
+      new URL(decodeEntities(href), HOME_URL).href,
+    ]),
+  );
+}
 
 // The yearbook's abbreviations; L (skiing), V (water), J (riding) have no
 // transport kind here.
@@ -30,6 +46,7 @@ const KINDS = {
   V: ['vodná'],
   J: ['jazdecká'],
   M: ['M'],
+  DP: ['diaľkový pochod', 'hiking'],
 };
 
 const MONTHS =
@@ -38,12 +55,37 @@ const MONTHS =
 const DATE =
   /^(\d{1,2})\.\s*(?:(\d{1,2})\.?\s*)?(?:(\d{4})\s*)?(?:[–-]\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})|)$/;
 
-const MODE = /^([PCLHVJM](?:\s*,\s*[PCLHVJM])*)\s*[–-]\s*(.*)$/;
+const KIND = '(?:DP|T?Z[ŤT]?P|IVV|[PCLHVJM])';
+
+const KIND_LIST = `${KIND}(?:\\s*,\\s*(?:${KIND}|TOB))*`;
+
+// Also "P 10 km", "DP, P – 50 km", "C, P, M, TZP – 10 km", and kinds alone.
+const MODE = new RegExp(`^(${KIND_LIST})\\s*,?\\s*(?:[–-]\\s*|(?=\\d)|$)(.*)$`);
+
+// Kinds going on with lengths of their own: "…, 10 km; C – 65 km".
+const NEXT_MODE = new RegExp(`(?<=[\\s;,.])(?=${KIND_LIST}\\s*[–-]\\s*\\d)`);
+
+// "R Trenčín, KST Kolačín", the organizer's line of the 2027 edition.
+const REGION_RE = /^R\s+(?:[–-]\s*)?\p{Lu}/u;
+
+// How an organizer's line begins.
+const CLUB_RE =
+  /^(?:R\b|Región|Regionálna|[A-ZŠO]*KST\b|KT\b|KČT\b|TJ\b|TK\b|TO\b|TOM\b|ŠKT\b|OT\b|OZ\b|Klub|odbor|Sekcia|KST)/iu;
+
+// Also "Info a prihlášky:", "Info/vedúci:".
+const INFO_RE = /^(?:Info|Kontakt)(?!\p{L})[^:]{0,20}:/u;
 
 // A sentence giving a contact, which a private person's would be: an email, a
 // phone number, words introducing one, or a postal address.
 export const CONTACT_RE =
-  /[\w.+-]+(@|\(at\))[\w-]+(\.[\w-]+)+|\b\d{3}\s?\d{3}\s?\d{3}\b|\+?421\d{9}|kontakt|telefon|\btel\.|e\s?[-–]?\s?mail|mobil|vedúc|\b\d{3}\s?\d{2}\s+\p{Lu}/iu;
+  /[\w.+-]+(@|\(at\))[\w-]+(\.[\w-]+)+|\b0?\d{3}\s?\d{3}\s?\d{3}\b|\+?421\d{9}|kontakt|telefon|\btel\.|e\s?[-–]?\s?mail|mobil|vedúc|\b\d{3}\s?\d{2}\s+\p{Lu}/iu;
+
+// A phone, an email, a web address or a postal one.
+const REACH_RE =
+  /[\w.+-]+(?:@|\(at\))[\w-]+|\b0?\d{3}[\s/]?\d{3}[\s/]?\d{3}\b|\+?42[01][\s\d]{9,}|\bhttps?:|\bwww\.|^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$|\bfb\s*[:–-]|^(?:tel|mob|e-?mail)\b|^\d{3}\s?\d{2}\s+\p{Lu}/iu;
+
+/** Where the contact begins, whatever introduces it. */
+const isContact = (line) => INFO_RE.test(line) || CONTACT_RE.test(line);
 
 // Sentences saying where and when participants meet.
 const START_RE =
@@ -188,6 +230,72 @@ const slugOf = (s) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/** An entry's parts after its date: `rest` begins with the contact. */
+function partsOf(lines) {
+  // The first is the name whatever it looks like ("TOB – Preteky …").
+  const title = lines.slice(1, 2);
+
+  let i = 2;
+
+  while (
+    i < lines.length &&
+    !MODE.test(lines[i]) &&
+    !REGION_RE.test(lines[i]) &&
+    !INFO_RE.test(lines[i])
+  ) {
+    title.push(lines[i++]);
+  }
+
+  let mode = null;
+
+  if (MODE.test(lines[i] ?? '')) {
+    mode = lines[i++];
+
+    // It wraps, or goes on with another kind, until the club's line.
+    while (
+      i < lines.length &&
+      !CLUB_RE.test(lines[i]) &&
+      !isContact(lines[i]) &&
+      (/[,;]$/.test(mode) ||
+        MODE.test(lines[i]) ||
+        /^\d[\d\s,.–-]*k?m\b|\d\s*km$/.test(lines[i]) ||
+        /^\p{Ll}/u.test(lines[i]))
+    ) {
+      // Kinds alone in their line, the lengths told in the next.
+      mode +=
+        MODE.exec(mode)?.[2] === '' ? ` – ${lines[i++]}` : ` ${lines[i++]}`;
+    }
+  }
+
+  const club = [];
+
+  while (i < lines.length && !isContact(lines[i])) {
+    club.push(lines[i++]);
+  }
+
+  return { title, mode, club, rest: lines.slice(i) };
+}
+
+/** `[{ letters, text }]` of "DP, P – 55, 35 km; C – 65 km". */
+function modesOf(mode) {
+  const parts = [];
+
+  for (const part of mode.split(NEXT_MODE)) {
+    // "P, " of "P, L – 25 km": kinds sharing the lengths to follow.
+    if (parts.length && !/\d/.test(parts.at(-1))) {
+      parts.push(parts.pop() + part);
+    } else {
+      parts.push(part);
+    }
+  }
+
+  return parts.map((part) => {
+    const [, letters, text] = MODE.exec(part) ?? [null, '', part];
+
+    return { letters: letters.split(/\s*,\s*/).filter(Boolean), text };
+  });
+}
+
 /**
  * The event's key from its date, name and club — not from what the LLM says,
  * so an event that fails this run still keeps its key and isn't taken for
@@ -196,35 +304,24 @@ const slugOf = (s) =>
 function sourceKeyOf(lines, year) {
   const { start } = parseDate(lines[0], year);
 
-  let i = 1;
-
-  const title = [];
-
-  while (i < lines.length && !MODE.test(lines[i]) && !/^Info:/.test(lines[i])) {
-    title.push(lines[i++]);
-  }
-
-  if (MODE.test(lines[i] ?? '')) {
-    i++;
-  }
-
-  const club = lines[i] && !/^Info:/.test(lines[i]) ? lines[i] : '';
+  const { title, club } = partsOf(lines);
 
   const name = title
     .join(' ')
     .replace(/^\d+\.\s*/, '')
     .replace(/\s*\(.*$/, '');
 
-  return `kst:${start}-${slugOf(name).slice(0, 80) || 'event'}-${slugOf(club.split(/[,;]/)[0]).slice(0, 40)}`;
+  return `kst:${start}-${slugOf(name).slice(0, 80) || 'event'}-${slugOf((club[0] ?? '').split(/[,;]/)[0]).slice(0, 40)}`;
 }
 
 /** Kilometres and ascent in "17 a 25 km", "25 km/600 m prevýšenia". */
 function parseMode(text) {
   const ascent = Number(
-    /(\d+)\s*m\s*(?:prevýšen|stúpan)|prevýšen\S*\s*(\d+)\s*m/i
+    /(\d{1,2} \d{3}|\d+)\s*m\s*(?:prevýšen|stúpan)|prevýšen\S*\s*(\d{1,2} \d{3}|\d+)\s*m/i
       .exec(text)
       ?.slice(1)
-      .find(Boolean) ?? Number.NaN,
+      .find(Boolean)
+      ?.replace(' ', '') ?? Number.NaN,
   );
 
   // The numbers before each "km", not the metres of an ascent.
@@ -248,7 +345,10 @@ const modeInFields = (letters, text, kms) =>
   kms.length <= 1 &&
   text
     .replace(/[\d,.\s]+km/i, '')
-    .replace(/\d+\s*m\s*(?:prevýšen|stúpan)\S*|prevýšen\S*\s*\d+\s*m/i, '')
+    .replace(
+      /(?:\d{1,2} )?\d+\s*m\s*(?:prevýšen|stúpan)\S*|prevýšen\S*\s*(?:\d{1,2} )?\d+\s*m/i,
+      '',
+    )
     .replace(/[\s,;./–-]+/g, '') === '';
 
 const sentencesOf = (text) =>
@@ -262,44 +362,19 @@ async function eventOf(lines, { year, url, cacheDir }) {
 
   const dates = parseDate(lines[0], year);
 
-  let i = 1;
+  const parts = partsOf(lines);
 
-  const titleLines = [];
+  const modes = parts.mode ? modesOf(parts.mode) : [];
 
-  while (i < lines.length && !MODE.test(lines[i]) && !/^Info:/.test(lines[i])) {
-    titleLines.push(lines[i++]);
-  }
+  const { rest } = parts;
 
-  let mode = null;
-
-  if (MODE.test(lines[i] ?? '')) {
-    const [, letters, rest] = MODE.exec(lines[i++]);
-
-    let text = rest;
-
-    // A long kind line wraps until the club's line.
-    while (
-      i < lines.length &&
-      /[,;]$/.test(text) &&
-      !/\b(KST|KT|TJ|OKST|ŠKT|OT|Klub|odbor|Región)\b/.test(lines[i])
-    ) {
-      text += ` ${lines[i++]}`;
-    }
-
-    mode = { letters: letters.split(/\s*,\s*/), text };
-  }
-
-  const clubLines = [];
-
-  while (i < lines.length && !/^Info:/.test(lines[i])) {
-    clubLines.push(lines[i++]);
-  }
+  let i = 0;
 
   // The contact: "Info:" and what continues it, dropped but for a website.
   const webs = [];
 
-  if (/^Info:/.test(lines[i] ?? '')) {
-    let prev = lines[i++];
+  if (rest.length) {
+    let prev = rest[i++];
 
     webs.push(
       ...prev.matchAll(
@@ -307,12 +382,20 @@ async function eventOf(lines, { year, url, cacheDir }) {
       ),
     );
 
+    // Only what is a contact itself: a comma often ends one before the text.
     while (
-      i < lines.length &&
-      (/[,;]$/.test(prev) ||
-        /^[^\s]*@|^\+?\d[\d\s/]{7,}|^(?:https?:\/\/|www\.)/.test(lines[i]))
+      i < rest.length &&
+      !START_RE.test(rest[i].slice(0, 14)) &&
+      (REACH_RE.test(rest[i]) ||
+        // A web address may go on in the next line.
+        (/(?:https?:|www\.)\S*[/.-]$/.test(prev) &&
+          /^(?:\S+$|(?:com|sk|eu|org)\b)/.test(rest[i])) ||
+        // Another person, the phone to follow.
+        (/[,;]$/.test(prev) &&
+          /^\p{Lu}[\p{L}. ]+[,;]$/u.test(rest[i]) &&
+          REACH_RE.test(rest[i + 1] ?? '')))
     ) {
-      prev = lines[i++];
+      prev = rest[i++];
 
       webs.push(
         ...prev.matchAll(
@@ -328,10 +411,10 @@ async function eventOf(lines, { year, url, cacheDir }) {
       .find(
         (w) =>
           !w.includes('@') &&
-          !/gmail|centrum|zoznam|azet|post\.sk|pobox/.test(w),
+          !/gmail|centrum|zoznam|azet|post\.sk|pobox|facebook/.test(w),
       ) ?? null;
 
-  const rawText = lines.slice(i).join(' ').replace(/\s+/g, ' ').trim();
+  const rawText = rest.slice(i).join(' ').replace(/\s+/g, ' ').trim();
 
   const sentences = sentencesOf(rawText);
 
@@ -341,22 +424,28 @@ async function eventOf(lines, { year, url, cacheDir }) {
     notes.push('contacts dropped from the text');
   }
 
-  const titleText = titleLines.join(' ').replace(/\s+/g, ' ').trim();
+  const titleText = parts.title.join(' ').replace(/\s+/g, ' ').trim();
 
   // "67. Zimný prechod …" → edition 67; a "(920 m n.m, …)" line stays aside.
   const [, edition, nameAndMore] = /^(?:(\d+)\.\s*)?(.*)$/.exec(titleText);
 
   const [, name, aside] = /^(.*?)\s*(\([^)]*\))?\s*\.?$/.exec(nameAndMore);
 
-  const club = clubLines.join(' ').replace(/\s+/g, ' ').trim();
+  const club = parts.club.join(' ').replace(/\s+/g, ' ').trim();
 
   // Start time: the first time in a start sentence.
   const startSentences = kept.filter((s) => START_RE.test(s));
 
-  const [, hh, mm] =
+  const [, hh, beforeComma, otherwise] =
     startSentences
-      .map((s) => /\b(\d{1,2})[.:,](\d{2})\s*(?:hod|h\b|-|–|$|\s)/.exec(s))
+      .map((s) =>
+        /\b(\d{1,2})(?:[.:](\d{2})(?=,)|[.:,](\d{2})\s*(?:hod|h\b|-|–|$|\s))/.exec(
+          s,
+        ),
+      )
       .find(Boolean) ?? [];
+
+  const mm = beforeComma ?? otherwise;
 
   const startTime =
     hh && Number(hh) < 24 && Number(mm) < 60
@@ -379,10 +468,10 @@ async function eventOf(lines, { year, url, cacheDir }) {
 
   if (answer) {
     // The club's home, to tell a summit from its namesakes; else its region's
-    // seat ("R KST Žilina"), which the LLM may not give.
+    // seat ("R KST Žilina", "R Žilina"), which the LLM may not give.
     const homeTown =
       answer.organizerTown ??
-      /\bR KST ([^,(]+)/
+      /\bR(?: KST)?\s+(?:[–-]\s*)?(\p{Lu}[^,(]+)/u
         .exec(club)?.[1]
         .split(/\s*-\s*/)[0]
         .trim() ??
@@ -419,11 +508,25 @@ async function eventOf(lines, { year, url, cacheDir }) {
     notes.push('no place: no ANTHROPIC_API_KEY');
   }
 
-  const kinds = mode?.letters.map((l) => KINDS[l]).filter(Boolean) ?? [];
+  const read = modes.map(({ letters, text }) => ({
+    letters,
+    text,
+    kinds: letters.map((l) => KINDS[l]).filter(Boolean),
+    ...parseMode(text),
+  }));
 
-  const { kms, ascent } = mode
-    ? parseMode(mode.text)
-    : { kms: [], ascent: null };
+  // A bike route's length isn't the walk's.
+  const walks = read.filter((m) =>
+    m.kinds.some(([, kind]) => kind === 'hiking'),
+  );
+
+  const kms = (walks.length ? walks : read).flatMap((m) => m.kms);
+
+  const ascent =
+    (walks.length ? walks : read).find((m) => m.ascent)?.ascent ?? null;
+
+  const inFields =
+    read.length === 1 && modeInFields(read[0].letters, read[0].text, kms);
 
   const dateOnly = !startTime;
 
@@ -445,8 +548,17 @@ async function eventOf(lines, { year, url, cacheDir }) {
     atSummit
       ? `Miesto stretnutia ročenka neuvádza; na mape je cieľ, ${md(atSummit)}.`
       : null,
-    mode && !modeInFields(mode.letters, mode.text, kms)
-      ? `**Druh turistiky:** ${kinds.map(([label]) => label).join(', ')} – ${md(mode.text)}`
+    read.length && !inFields
+      ? `**Druh turistiky:** ${read
+          .map(({ kinds, text }) =>
+            [
+              kinds.map(([label]) => label).join(', '),
+              md(text.replace(/[\s;,]+$/, '')),
+            ]
+              .filter(Boolean)
+              .join(' – '),
+          )
+          .join('; ')}`
       : null,
     club
       ? `**Organizátor:** ${md(club)}${web ? ` ([${md(web.replace(/^https?:\/\//, ''))}](${/^https?:/.test(web) ? web : `https://${web}`}))` : ''}`
@@ -464,14 +576,19 @@ async function eventOf(lines, { year, url, cacheDir }) {
     body: startPoint
       ? {
           sourceKey,
-          title: name,
+          // After its edition's number a name may go on in lower case.
+          title: name.replace(/^\p{Ll}/u, (c) => c.toUpperCase()),
           description,
           startAt,
           endAt,
           dateOnly,
           startPoint,
           transports: [
-            ...new Set(kinds.map(([, kind]) => kind).filter(Boolean)),
+            ...new Set(
+              read
+                .flatMap((m) => m.kinds.map(([, kind]) => kind))
+                .filter(Boolean),
+            ),
           ],
           distance: kms.length ? Math.round(Math.max(...kms) * 1000) : null,
           ascent,
@@ -492,10 +609,10 @@ async function harvest({ from, to, limit, today, cacheDir }) {
 
   const year = Number(today.slice(0, 4));
 
+  const urls = await yearbooks();
+
   // This year's yearbook, and next year's once it is out.
   for (const y of [year, year + 1]) {
-    const url = pdfUrl(y);
-
     const pdfPath = join(cacheDir, `kst-${y}.pdf`);
 
     const metaPath = join(cacheDir, `kst-${y}.json`);
@@ -508,10 +625,16 @@ async function harvest({ from, to, limit, today, cacheDir }) {
       // Not downloaded yet.
     }
 
-    try {
+    // One no longer linked is read as downloaded, so its events aren't deleted.
+    const url = urls.get(y) ?? meta.url;
+
+    if (urls.has(y)) {
       await assertAllowed(url);
 
-      const file = await politeFetchFile(url, meta.lastModified);
+      const file = await politeFetchFile(
+        url,
+        meta.url === url && existsSync(pdfPath) ? meta.lastModified : undefined,
+      );
 
       if (file) {
         mkdirSync(cacheDir, { recursive: true });
@@ -520,18 +643,14 @@ async function harvest({ from, to, limit, today, cacheDir }) {
 
         writeFileSync(
           metaPath,
-          JSON.stringify({ lastModified: file.lastModified }),
+          JSON.stringify({ url, lastModified: file.lastModified }),
         );
       }
-    } catch (err) {
+    } else if (!url || !existsSync(pdfPath)) {
       // Next year's isn't published until about December.
-      if (err.status === 404) {
-        console.error(`kst.sk: no yearbook for ${y}`);
+      console.error(`kst.sk: no yearbook for ${y}`);
 
-        continue;
-      }
-
-      throw err;
+      continue;
     }
 
     const events = eventLines(blocksOf(pdfPath));
@@ -541,7 +660,8 @@ async function harvest({ from, to, limit, today, cacheDir }) {
     for (const { lines } of events) {
       const dates = parseDate(lines[0], y);
 
-      if (!dates) {
+      // A date alone has no event.
+      if (!dates || lines.length < 2) {
         continue;
       }
 
