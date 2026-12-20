@@ -1,5 +1,5 @@
-// Where an Austrian hike starts, from the names the LLM read in its text. Names
-// repeat all over the country, so each is looked for near the group's home.
+// Where a hike starts, from the names the LLM read in its text. Names repeat all
+// over a country, so each is looked for near the group's home.
 
 import { distanceKm, geocodeAll, LOCALITY_TYPES, plain } from './fetch.mjs';
 
@@ -35,6 +35,10 @@ const GENERIC_WORDS = new Set(
     gasthof gh gasthofs hauptplatz dorfplatz marktplatz kirchenplatz kirche
     talstation bergstation gemeindeamt gemeindehaus gemeindehof sportplatz
     sportanlage volkshaus infopoint info point eingang ausgang abzweigung hotel
+    dworzec pkp pks przystanek parking stacja kolejowa kolejowy kolejowym rynek
+    kosciol schronisko schroniska szkola szkoly petla
+    parkovisko parkoviste stanica stanice nadrazi zastavka vlakova zeleznicna
+    autobusova chata kostol kostel namestie namesti
     ortszentrum zentrum ort rathaus friedhof schule volksschule feuerwehr freibad
     sportzentrum stadion kurpark schloss park post der die das den dem des am an im in bei beim vor zum
     zur von und nach ob gegenuber`,
@@ -43,7 +47,11 @@ const GENERIC_WORDS = new Set(
 
 export const wordsOf = (s) => norm(s).split(' ').filter(Boolean);
 
-const STATION_RE = /bahnhof|bahnstation|\bh?bh?f\b|\bhbhf\b/i;
+const STATION_RE =
+  /bahnhof|bahnstation|dworzec|\bstacja|\bpkp\b|stanic|nádraží|\bh?bh?f\b|\bhbhf\b/i;
+
+// How the map calls a station, by country.
+const STATION_WORDS = { PL: 'stacja', SK: 'železničná stanica', CZ: 'nádraží' };
 
 /** "Altenberg bei Linz" for "Altenberg", "Rabenstein" for "Rabenstein/Pielach". */
 const sameTown = (name, asked) => {
@@ -54,26 +62,31 @@ const sameTown = (name, asked) => {
   return (
     found === norm(asked) ||
     found === base ||
-    new RegExp(`^${RegExp.escape(base)} (am|an|bei|im|in|ob) `).test(found)
+    new RegExp(
+      `^${RegExp.escape(base)} (am|an|bei|im|in|ob|zdroj|nad|pod|kolo) `,
+    ).test(found)
   );
 };
 
 /** One run's answers of the geocoder, many hikes asking the same. */
 const answers = new Map();
 
-function ask(query, near) {
-  const key = JSON.stringify([query, near]);
+function ask(query, near, country = 'AT') {
+  const key = JSON.stringify([query, near, country]);
 
   if (!answers.has(key)) {
-    answers.set(key, geocodeAll(query, 'AT', near));
+    answers.set(key, geocodeAll(query, country, near));
   }
 
   return answers.get(key);
 }
 
 /** Hits by the name alone and by the name near home, the nearest first. */
-async function nearest(query, home, pred) {
-  const hits = [...(await ask(query, home)), ...(await ask(query))];
+async function nearest(query, home, pred, country) {
+  const hits = [
+    ...(await ask(query, home, country)),
+    ...(await ask(query, undefined, country)),
+  ];
 
   return hits
     .filter(pred)
@@ -122,11 +135,12 @@ export async function homeOf(name, state) {
 }
 
 /** The towns it may be, the nearest to home first. */
-async function townsOf(municipality, home) {
+async function townsOf(municipality, home, { country, maxKm }) {
   const towns = await nearest(
     municipality,
     home,
     (h) => isLocality(h) && sameTown(h.name, municipality),
+    country,
   );
 
   const kept = [];
@@ -135,7 +149,7 @@ async function townsOf(municipality, home) {
     const same = kept.findIndex((k) => distanceKm(k.point, town.point) <= 10);
 
     if (same < 0) {
-      if (town.km <= MAX_TRIP_KM || ['city', 'town'].includes(town.type)) {
+      if (town.km <= maxKm || ['city', 'town'].includes(town.type)) {
         kept.push(town);
       }
     } else if (kept[same].admin && !town.admin) {
@@ -147,7 +161,7 @@ async function townsOf(municipality, home) {
   return kept.slice(0, 4);
 }
 
-async function inTown(place, town) {
+async function inTown(place, town, country) {
   const townWords = new Set(wordsOf(town.name));
 
   const own = wordsOf(place).filter((w) => !GENERIC_WORDS.has(w));
@@ -158,10 +172,10 @@ async function inTown(place, town) {
   const radius = town.type === 'city' ? 15 : 10;
 
   const hits = [
-    ...(await ask(`${place}, ${town.name}`, town.point)),
-    ...(await ask(place, town.point)),
+    ...(await ask(`${place}, ${town.name}`, town.point, country)),
+    ...(await ask(place, town.point, country)),
     ...(distinct.length
-      ? await ask(`${distinct.join(' ')}, ${town.name}`, town.point)
+      ? await ask(`${distinct.join(' ')}, ${town.name}`, town.point, country)
       : []),
   ].filter((h) => distanceKm(h.point, town.point) <= radius);
 
@@ -188,7 +202,11 @@ async function inTown(place, town) {
 
   const stations = [
     ...hits,
-    ...(await ask(`${town.name} Bahnhof`, town.point)),
+    ...(await ask(
+      `${town.name} ${STATION_WORDS[town.country] ?? 'Bahnhof'}`,
+      town.point,
+      country,
+    )),
   ];
 
   return (
@@ -202,7 +220,7 @@ async function inTown(place, town) {
 }
 
 /** A place with no town said: by every word of its own, and the only such one. */
-async function alone(place, home) {
+async function alone(place, home, { country, maxKm }) {
   const own = wordsOf(place).filter(
     (w) => !GENERIC_WORDS.has(w) && w.length > 2,
   );
@@ -212,13 +230,13 @@ async function alone(place, home) {
   }
 
   const hits = [
-    ...(await nearest(place, home, () => true)),
-    ...(await nearest(own.join(' '), home, () => true)),
+    ...(await nearest(place, home, () => true, country)),
+    ...(await nearest(own.join(' '), home, () => true, country)),
   ].filter((h) => {
     const words = new Set(wordsOf(h.name));
 
     return (
-      h.km <= MAX_TRIP_KM &&
+      h.km <= maxKm &&
       own.every((w) => words.has(w)) &&
       (!STATION_RE.test(place) || h.station || STATION_RE.test(h.name))
     );
@@ -230,28 +248,50 @@ async function alone(place, home) {
     : null;
 }
 
-async function summitOf(name, home) {
+/** "Babia Góra / Babia hora" for either, "Czantoria Wielka" for "Wielka Czantoria". */
+const sameSummit = (name, asked) => {
+  const key = (s) => wordsOf(s).toSorted().join(' ');
+
+  return [name, ...name.split('/')].some((part) => key(part) === key(asked));
+};
+
+async function summitOf(name, home, { country, maxKm, unique }) {
   const hits = (
-    await nearest(name, home, (h) => h.peak && norm(h.name) === norm(name))
-  ).filter((h) => h.km <= MAX_TRIP_KM);
+    await nearest(
+      name,
+      home,
+      (h) => h.peak && sameSummit(h.name, name),
+      country,
+    )
+  ).filter((h) => h.km <= maxKm);
 
   const only = hits.every((h) => distanceKm(h.point, hits[0].point) <= 2);
 
-  return hits.length && (only || hits[0].km <= 30) ? hits[0] : null;
+  return hits.length && (only || (!unique && hits[0].km <= 30))
+    ? hits[0]
+    : null;
 }
 
 /**
  * `{ point, at, name }` of the LLM's `{ place, municipality, summit }`: `at` the
- * "place" itself, only its "town", or the "summit" walked to. Null if nowhere.
+ * "place" itself, only its "town", or the "summit" walked to. Null if nowhere,
+ * or only over `maxKm` from home. `country` null is any; a `unique` summit has no
+ * namesake that near.
  */
-export async function placeNear({ place, municipality, summit }, home) {
+export async function placeNear(
+  { place, municipality, summit },
+  home,
+  { country = 'AT', maxKm = MAX_TRIP_KM, unique = false } = {},
+) {
+  const where = { country, maxKm, unique };
+
   const found = (hit, at) => ({ point: hit.point, at, name: hit.name });
 
-  const towns = municipality ? await townsOf(municipality, home) : [];
+  const towns = municipality ? await townsOf(municipality, home, where) : [];
 
   // A namesake is told by having the place, else the nearest is taken.
   for (const town of place ? towns : []) {
-    const hit = await inTown(place, town);
+    const hit = await inTown(place, town, country);
 
     if (hit) {
       return found(hit, 'place');
@@ -263,14 +303,14 @@ export async function placeNear({ place, municipality, summit }, home) {
   }
 
   if (place && !municipality) {
-    const hit = await alone(place, home);
+    const hit = await alone(place, home, where);
 
     if (hit) {
       return found(hit, 'place');
     }
   }
 
-  const peak = summit ? await summitOf(summit, home) : null;
+  const peak = summit ? await summitOf(summit, home, where) : null;
 
   return peak ? found(peak, 'summit') : null;
 }

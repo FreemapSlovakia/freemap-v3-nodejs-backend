@@ -33,7 +33,21 @@ const TimedPlaceSchema = z.object({
   time: z.string().nullable(),
 });
 
-// An input's wording keys its cached answer, so it also tells languages apart.
+const WalkSchema = z.object({
+  ...TimedPlaceSchema.shape,
+  /** Roughly where that is, only to tell places of one name apart. */
+  approx: z.object({ lat: z.number(), lon: z.number() }).nullable(),
+  /** An outing on foot anyone may join; not a meeting, tour, bike or boat trip. */
+  onFoot: z.boolean(),
+  lengthKm: z.number().nullable(),
+  /** Metres. */
+  ascent: z.number().nullable(),
+  /** In the text's language, no person's name, phone, email or account. */
+  details: z.string().nullable(),
+});
+
+// An input's wording keys its cached answer, so it also tells languages apart,
+// and is to be changed with its prompt.
 const LANGUAGES = {
   sk: {
     schema: PlaceSchema,
@@ -51,6 +65,14 @@ const LANGUAGES = {
   },
 };
 
+LANGUAGES.pl = {
+  schema: WalkSchema,
+  input: ({ title, organizer, text }) =>
+    `Wycieczka: ${title}\nOrganizator: ${organizer}\nTekst: ${text}`,
+  system:
+    'You read announcements of outings of PTTK branches, in Polish. Give where the walk itself starts, as a map would name it in the nominative: the place (a station, car park, stop, hut, church) and the municipality or village. "Trasa: Piórków - Góra Szczytniak - Janowice" starts at municipality "Piórków"; a route from a mountain pass or a named car park has that as its place. Where participants first travel together by coach, train or bus, its stops are never the start: take the first point of the route walked. Use only what the text and title say, nothing you guess; where they say neither, give null. Give approx, roughly where that start is from what you know of the area, its latitude and longitude good to some 20 km, as many places share a name; null if you are unsure. Give the time, as HH:MM, only when the text says they meet or start at that very place then, else null. For a walk to a summit, or a title naming one, give that summit in the nominative as the map of its own country writes it, so a Slovak or Czech one in that language; only one the title or text names. Give approx for the summit or the first place in the title too, where no start is said. onFoot says whether it is an outing on foot: true for any trip to mountains, hills, valleys, huts or trails, and whenever a title naming such a place is all there is, as these are hiking clubs; false only for what is plainly something else: a meeting, a contest, a feast, sightseeing of towns by coach, a bike, ski, kayak or boat trip, theatre, a flight. Give its length in km and ascent in metres if said. The organizing branch\'s town is organizerTown. In details, write one to five plain sentences, wholly in Polish, for someone deciding whether to come: the route, its difficulty, where and when a joint coach or train leaves, the price and by when to sign up. Leave out whatever the text does not say, without remarking on it, and the date and number of the trip; never a person\'s name, phone, email, bank account or web address.',
+};
+
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
 let cache;
@@ -62,7 +84,8 @@ export const llmAvailable = () => client !== null;
 /**
  * Where an event's participants meet, from its title and text, as
  * `{ place, municipality, summit, organizerTown }` (any may be null), in German
- * with the `time` they meet there, or null without a key.
+ * with the `time` they meet there, in Polish a whole `WalkSchema`, or null
+ * without a key.
  * Answers are cached by their input, so a rerun doesn't ask again.
  */
 export async function meetingPlace({

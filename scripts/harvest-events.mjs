@@ -20,6 +20,7 @@ import kct from './event-sources/kct.mjs';
 import kst from './event-sources/kst.mjs';
 import kstRegions from './event-sources/kstRegions.mjs';
 import naturfreunde from './event-sources/naturfreunde.mjs';
+import pttk from './event-sources/pttk.mjs';
 import suedtirol from './event-sources/suedtirol.mjs';
 import sww from './event-sources/sww.mjs';
 import ttt from './event-sources/ttt.mjs';
@@ -36,6 +37,7 @@ const SOURCES = [
   dvl,
   sww,
   naturfreunde,
+  pttk,
 ];
 
 const API_URL = process.env.API_URL ?? 'https://backend.freemap.sk';

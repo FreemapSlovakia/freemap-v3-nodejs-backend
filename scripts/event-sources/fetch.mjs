@@ -316,7 +316,7 @@ export const distanceKm = (a, b) => {
 
 /**
  * Photon's hits for `query` in `countrycode`, those by `near` preferred, as
- * `{ name, type, peak, admin, station, state, point }`.
+ * `{ name, type, peak, admin, station, state, country, point }`.
  */
 export async function geocodeAll(query, countrycode, near) {
   const url = new URL('/api', PHOTON_URL);
@@ -344,6 +344,7 @@ export async function geocodeAll(query, countrycode, near) {
         f.properties.osm_value === 'administrative',
       station: f.properties.osm_key === 'railway',
       state: f.properties.state ?? null,
+      country: f.properties.countrycode ?? null,
       point: { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] },
     }));
 }

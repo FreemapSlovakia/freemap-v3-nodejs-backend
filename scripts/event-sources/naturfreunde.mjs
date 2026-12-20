@@ -3,7 +3,6 @@
 // point. A third have coordinates; for the others the LLM reads where the walk
 // starts. robots.txt asks for 10 s between requests.
 
-import { homeOf, placeNear, wordsOf } from './austrianPlace.mjs';
 import {
   addDays,
   assertAllowed,
@@ -16,6 +15,7 @@ import {
 } from './fetch.mjs';
 import { llmAvailable, meetingPlace } from './llm.mjs';
 import { calledOff, keepsAll, pageCache } from './pageCache.mjs';
+import { homeOf, placeNear, wordsOf } from './placeNear.mjs';
 
 const ORIGIN = 'https://www.naturfreunde.at';
 
