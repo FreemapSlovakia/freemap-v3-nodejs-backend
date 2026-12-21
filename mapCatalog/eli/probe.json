@@ -115,9 +115,10 @@
   },
   "Alachua_Ortho_2023": {
     "v": 3,
-    "status": 200,
+    "status": 403,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Allen_OH_2021": {
     "v": 3,
@@ -157,9 +158,10 @@
   },
   "BH_Ortofoto_2015": {
     "v": 3,
-    "status": 200,
+    "status": 403,
     "cors": false,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Baden_Wuerttemberg-DOP20": {
     "v": 3,
@@ -173,6 +175,18 @@
     "cors": true,
     "scales": []
   },
+  "Baker_Ortho_2023": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Baker_Ortho_2026": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
   "Bayonne_2016": {
     "v": 3,
     "status": 200,
@@ -180,6 +194,12 @@
     "scales": []
   },
   "Bayonne_2019": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Bend-2026": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -283,17 +303,15 @@
   },
   "Bern-dsm-hillshade-2015": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "Bern-dtm-hillshade-2015": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "Bologna-Orthophoto-2017": {
     "v": 3,
@@ -508,6 +526,12 @@
   "Catastro-Spain": {
     "v": 3,
     "status": "not an image",
+    "cors": true,
+    "scales": []
+  },
+  "Citrus_Ortho_2026": {
+    "v": 3,
+    "status": 200,
     "cors": true,
     "scales": []
   },
@@ -942,10 +966,9 @@
   },
   "ETCOG24_NC_6in": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "Erlangen-2016": {
     "v": 3,
@@ -971,19 +994,13 @@
     "cors": false,
     "scales": []
   },
-  "Escambia_Ortho_2019": {
-    "v": 3,
-    "status": 200,
-    "cors": false,
-    "scales": []
-  },
-  "Escambia_Ortho_2022": {
-    "v": 3,
-    "status": 200,
-    "cors": false,
-    "scales": []
-  },
   "FNSB_Aerial_2023": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "FNSB_Aerial_2026": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -1057,7 +1074,7 @@
   },
   "Fortaleza_Street_Names": {
     "v": 3,
-    "status": "error",
+    "status": "not an image",
     "cors": false,
     "scales": []
   },
@@ -1333,27 +1350,31 @@
   },
   "GeoPortal_DF_2015": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "GeoPortal_DF_2016": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "GeoPortal_DF_2019": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "GeoPortal_DF_2021_50cm": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Geodata-Gov-2016-2020-2021_Ortofoto_Moldova": {
     "v": 3,
@@ -1619,6 +1640,12 @@
     "cors": true,
     "scales": []
   },
+  "Hillsborough_Ortho_2025": {
+    "v": 3,
+    "status": "error",
+    "cors": false,
+    "scales": []
+  },
   "IBGE_BC250_Aglomerado_Rural": {
     "v": 3,
     "status": 200,
@@ -1685,7 +1712,7 @@
     "cors": true,
     "scales": []
   },
-  "IDEIB": {
+  "IDEIB-orto": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -1722,6 +1749,12 @@
     "scales": []
   },
   "KTBASELSTADT2023": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "KTBASELSTADT2026": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -1791,25 +1824,25 @@
   "King_WA_2019": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "King_WA_2021": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "King_WA_2023": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "King_WA_2025": {
     "v": 3,
     "status": 200,
-    "cors": false,
+    "cors": true,
     "scales": []
   },
   "Koeln-TrueDOP-2024": {
@@ -2058,6 +2091,24 @@
     "cors": true,
     "scales": []
   },
+  "Leon_Ortho_2025_CIR": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Leon_Ortho_2025_RGB": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Leon_Ortho_2026_RGB": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
   "LiDAR_Bare_Earth_NE_HS_NH_2022": {
     "v": 3,
     "status": 200,
@@ -2121,16 +2172,14 @@
   "Ludwigshafen-2019": {
     "v": 3,
     "status": "not an image",
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-07"
+    "cors": false,
+    "scales": []
   },
   "Ludwigshafen-2022": {
     "v": 3,
     "status": "not an image",
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-07"
+    "cors": false,
+    "scales": []
   },
   "MDT2M_LITORAL_2014_15": {
     "v": 3,
@@ -2150,12 +2199,17 @@
     "cors": false,
     "scales": []
   },
+  "MOA_Aerial_2026": {
+    "v": 3,
+    "status": 403,
+    "cors": false,
+    "scales": []
+  },
   "MRCOG_Ortho_2020": {
     "v": 3,
     "status": 520,
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-07"
+    "cors": false,
+    "scales": []
   },
   "Maaamet-Estonia_Cadastre": {
     "v": 3,
@@ -2223,18 +2277,6 @@
     "cors": true,
     "scales": []
   },
-  "Manatee_Ortho_2021": {
-    "v": 3,
-    "status": 502,
-    "cors": false,
-    "scales": []
-  },
-  "Manatee_Ortho_2022": {
-    "v": 3,
-    "status": 200,
-    "cors": true,
-    "scales": []
-  },
   "Manatee_Ortho_2023_CIR": {
     "v": 3,
     "status": 200,
@@ -2242,6 +2284,18 @@
     "scales": []
   },
   "Manatee_Ortho_2023_RGB": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Manatee_Ortho_2025_CIR": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Manatee_Ortho_2025_RGB": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -2277,7 +2331,7 @@
     "cors": true,
     "scales": []
   },
-  "Martin_Ortho_2021": {
+  "Marion_Ortho_2026": {
     "v": 3,
     "status": "error",
     "cors": false,
@@ -2368,6 +2422,12 @@
     "scales": []
   },
   "MetroCOG_Ortho_2020": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "MetroCOG_Ortho_2024": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -2536,13 +2596,25 @@
     "cors": true,
     "scales": []
   },
+  "NOAA_Typhoon_Sinlaku": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
   "NOAA_West_2023": {
     "v": 3,
     "status": 200,
     "cors": true,
     "scales": []
   },
-  "NOAA_West_2026": {
+  "NOAA_West_2026a": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "NOAA_West_2026b": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -2796,10 +2868,9 @@
   },
   "NYSDOP_Latest": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "NYSDOP_Latest_CIR": {
     "v": 3,
@@ -2808,6 +2879,12 @@
     "scales": []
   },
   "Nassau_Ortho_2023": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Nassau_Ortho_2026": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -2971,15 +3048,17 @@
   },
   "Ontario_Mosaic_2018-2022_CIR": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Ontario_Mosaic_2018-2022_RGB": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Ontario_Mosaic_2023-2027_RGB": {
     "v": 3,
@@ -3025,15 +3104,16 @@
   },
   "PAgis_Ortho_2018": {
     "v": 3,
-    "status": 400,
-    "cors": true,
+    "status": 404,
+    "cors": false,
     "scales": []
   },
   "PEMA_Orthoimagery": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "PNOA-Spain-TMS": {
     "v": 3,
@@ -3089,12 +3169,6 @@
     "cors": true,
     "scales": []
   },
-  "Pinellas_Ortho_2023": {
-    "v": 3,
-    "status": 200,
-    "cors": true,
-    "scales": []
-  },
   "Pinellas_Ortho_2024": {
     "v": 3,
     "status": 404,
@@ -3104,6 +3178,12 @@
   "Pinellas_Ortho_2025": {
     "v": 3,
     "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Pinellas_Ortho_2026": {
+    "v": 3,
+    "status": 404,
     "cors": true,
     "scales": []
   },
@@ -3281,6 +3361,12 @@
     "cors": false,
     "scales": []
   },
+  "SITNA-base": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
   "SITNA-catastro": {
     "v": 3,
     "status": 200,
@@ -3357,6 +3443,12 @@
     "v": 3,
     "status": 404,
     "cors": false,
+    "scales": []
+  },
+  "Saarland-DGM-shaded-relief": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
     "scales": []
   },
   "Saarland-DOP20": {
@@ -3545,27 +3637,15 @@
     "cors": true,
     "scales": []
   },
-  "Seminole_Ortho_2021": {
-    "v": 3,
-    "status": 200,
-    "cors": true,
-    "scales": []
-  },
-  "Seminole_Ortho_2023": {
-    "v": 3,
-    "status": 200,
-    "cors": true,
-    "scales": []
-  },
   "Seminole_Ortho_2024": {
     "v": 3,
     "status": 200,
     "cors": true,
     "scales": []
   },
-  "Seminole_Ortho_2025": {
+  "Seminole_Ortho_2026": {
     "v": 3,
-    "status": 500,
+    "status": 200,
     "cors": true,
     "scales": []
   },
@@ -3577,9 +3657,10 @@
   },
   "Singapore-Orthophoto": {
     "v": 3,
-    "status": 200,
+    "status": 403,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "Solano_CA_2022": {
     "v": 3,
@@ -3600,6 +3681,12 @@
     "scales": []
   },
   "Solano_CA_2025": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
+    "scales": []
+  },
+  "Solano_CA_2026": {
     "v": 3,
     "status": 200,
     "cors": true,
@@ -3733,10 +3820,9 @@
   },
   "South_Africa-CapeTown-Aerial-2017": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "South_Africa-CapeTown-Aerial-2018": {
     "v": 3,
@@ -3746,10 +3832,9 @@
   },
   "South_Africa-CapeTown-Aerial-2021": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "South_Africa-CapeTown-Aerial-2023": {
     "v": 3,
@@ -3759,10 +3844,9 @@
   },
   "South_Africa-CapeTown-Aerial-2024": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "South_Africa-CapeTown-Aerial-2025": {
     "v": 3,
@@ -3970,10 +4054,9 @@
   },
   "UY-2019-orthophotos": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "UkraineCherkasy2015": {
     "v": 3,
@@ -4003,6 +4086,12 @@
     "v": 3,
     "status": 200,
     "cors": false,
+    "scales": []
+  },
+  "Union_Ortho_2023": {
+    "v": 3,
+    "status": 200,
+    "cors": true,
     "scales": []
   },
   "UrbISDTM": {
@@ -4199,10 +4288,9 @@
   },
   "Volusia_Ortho_2021": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "Volusia_Ortho_2023": {
     "v": 3,
@@ -4368,9 +4456,10 @@
   },
   "brazos_county_2019_wms": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "caparea_2019_wms": {
     "v": 3,
@@ -4615,31 +4704,31 @@
   "fm:at-vlbg-biotopes": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-flood-hazard": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-glaciers": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-hazard-zones": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-mtb": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-ortho-195x": {
@@ -4705,19 +4794,19 @@
   "fm:at-vlbg-protected-areas": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-protective-forest": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-ski-pistes": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-slope-50cm": {
@@ -4741,13 +4830,13 @@
   "fm:at-vlbg-wildlife-keep-free": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-vlbg-wildlife-quiet-zones": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:at-wien-contours": {
@@ -4808,8 +4897,7 @@
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-07"
+    "scales": []
   },
   "fm:be-bru-ortho-1935": {
     "v": 3,
@@ -5473,33 +5561,38 @@
   },
   "fm:de-be-aerial-1953": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-be-berlin-wall": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-be-geology-1874-1937": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-be-hobrechtplan": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-be-straubeplan": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-bfn-natura2000": {
     "v": 3,
@@ -5599,17 +5692,15 @@
   },
   "fm:de-bw-histdop-1970s": {
     "v": 3,
-    "status": 500,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "fm:de-bw-histdop-1980s": {
     "v": 3,
-    "status": 500,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "fm:de-bw-histdop-1990s": {
     "v": 3,
@@ -5619,10 +5710,9 @@
   },
   "fm:de-bw-histdop-2000s": {
     "v": 3,
-    "status": 500,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "fm:de-bw-natural-risk-zones": {
     "v": 3,
@@ -5872,9 +5962,10 @@
   },
   "fm:de-rp-altbergbau": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-rp-dtk25": {
     "v": 3,
@@ -5884,9 +5975,10 @@
   },
   "fm:de-rp-geology-guek300": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:de-rp-pfalz-aufnahme": {
     "v": 3,
@@ -6688,69 +6780,80 @@
   },
   "fm:lu-flood-hq100": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-hiking": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-landcover-2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-ortho-2001": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-ortho-infrared-2010": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-protected-areas": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-slope-2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-soil-100k": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-topo-20k": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-topo-50k": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:lu-topo-5k": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:pl-gdos-protected-areas": {
     "v": 3,
@@ -6868,9 +6971,10 @@
   },
   "fm:si-gurs-municipalities": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:si-gurs-parcels": {
     "v": 3,
@@ -6880,9 +6984,10 @@
   },
   "fm:si-gurs-settlements": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "fm:si-mnvp-land-use-plans": {
     "v": 3,
@@ -7391,38 +7496,43 @@
   },
   "lu.geoportail.opendata.basemap": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "lu.geoportail.opendata.cadastre": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "lu.geoportail.opendata.ortho2025": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "lu.geoportail.opendata.ortho2025winter": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "lu.geoportail.opendata.ortho_2019_winter": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "lu.geoportail.opendata.topo": {
     "v": 3,
-    "status": 400,
-    "cors": true,
+    "status": "error",
+    "cors": false,
     "scales": []
   },
   "lu.openstreetmap.lidar.hillshade.2019.classy": {
@@ -8387,9 +8497,10 @@
   },
   "osmim-imagicode-LC81030632015286LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "osmim-imagicode-LC81130622013270LGN00": {
     "v": 3,
@@ -8405,9 +8516,10 @@
   },
   "osmim-imagicode-LC81250592016107LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "osmim-imagicode-LC81490352013282LGN00": {
     "v": 3,
@@ -8417,9 +8529,10 @@
   },
   "osmim-imagicode-LC81510432015030LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "osmim-imagicode-LC81511242016033LGN00": {
     "v": 3,
@@ -8699,10 +8812,9 @@
   },
   "osmim-imagicode-S2B_R035_SXX_20220124T083939": {
     "v": 3,
-    "status": 503,
+    "status": 404,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "osmim-imagicode-S2B_R037_S8X_20230129T120239": {
     "v": 3,
@@ -8718,10 +8830,9 @@
   },
   "osmim-imagicode-S2B_R049_S8X_20210209T080929": {
     "v": 3,
-    "status": 503,
+    "status": 404,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "osmim-imagicode-S2B_R049_SXX_20220316T080929": {
     "v": 3,
@@ -8731,10 +8842,9 @@
   },
   "osmim-imagicode-S2B_R052_SXX_20230130T130859": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "osmim-imagicode-S2B_R057_S7X_20190210T213409": {
     "v": 3,
@@ -8744,17 +8854,15 @@
   },
   "osmim-imagicode-S2B_R061_S7X_20200226T041719": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "osmim-imagicode-S2B_R063_SXX_20220317T073919": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "osmim-imagicode-S2B_R069_S83_20230111T174429": {
     "v": 3,
@@ -9040,15 +9148,17 @@
   },
   "osmim-imagicode-usgs_500k_ant": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": false,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "osmim-imagicode-usgs_50k_ant": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "osmim-imagicode-walps_autumn_2017": {
     "v": 3,
@@ -9118,17 +9228,15 @@
   },
   "rio2019": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "rio2022": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "route500": {
     "v": 3,
@@ -9174,9 +9282,10 @@
   },
   "ssb-sentrum": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-21"
   },
   "ssb-tettsteder": {
     "v": 3,
