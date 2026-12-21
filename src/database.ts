@@ -599,6 +599,22 @@ export async function initDatabase() {
       INDEX crIpIdx (ip, createdAt)
     ) ENGINE=InnoDB`,
 
+    // Problems, translation fixes and ideas sent from the app; the screenshots
+    // go by mail only.
+    sql`CREATE TABLE IF NOT EXISTS feedback (
+      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      kind ENUM('mapData', 'mapAppearance', 'app', 'translation', 'idea', 'other') CHARSET ascii NOT NULL,
+      text VARCHAR(8192) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+      url TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+      language VARCHAR(16) CHARSET ascii NULL,
+      userId INT UNSIGNED NULL,
+      email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+      ip VARCHAR(45) CHARSET ascii NOT NULL,
+      createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT fbUserFk FOREIGN KEY (userId) REFERENCES user (id) ON DELETE SET NULL,
+      INDEX fbIpIdx (ip, createdAt)
+    ) ENGINE=InnoDB`,
+
     // CREATE OR REPLACE (not IF NOT EXISTS) so the trigger is recreated on every
     // startup, resetting its DEFINER to the app's current connection user. This
     // self-heals a stale DEFINER (e.g. after restoring the DB onto a new host

@@ -9,6 +9,7 @@ export const ROLES = [
   'eventManager', // edit/delete any event; enter events for other organizers
   'trackingManager', // view/delete/modify any tracking device & token
   'layerPreview', // access to adminOnly (experimental/preview) map layers
+  'feedbackManager', // is mailed the feedback users send: problems, translations, ideas
 ] as const;
 
 export const RoleSchema = z.enum(ROLES);

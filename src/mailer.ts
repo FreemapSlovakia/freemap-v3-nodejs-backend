@@ -31,9 +31,10 @@ export async function sendMail(
     headers?: Record<string, string>;
     /** An HTML alternative to `text`. */
     html?: string;
+    attachments?: MailAttachment[];
   } = {},
 ) {
-  const { timeoutMs, headers = {}, html } = opts;
+  const { timeoutMs, headers = {}, html, attachments = [] } = opts;
 
   const timeout =
     timeoutMs === undefined ? {} : { timeout: { request: timeoutMs } as const };
@@ -54,6 +55,11 @@ export async function sendMail(
         Text: text,
         ...(html === undefined ? {} : { HTML: html }),
         Headers: rest,
+        Attachments: attachments.map((a) => ({
+          Content: a.content.toString('base64'),
+          Filename: a.filename,
+          ContentType: a.contentType,
+        })),
       },
       ...timeout,
     });
@@ -61,23 +67,54 @@ export async function sendMail(
     return;
   }
 
+  const fields: Record<string, string> = {
+    from: 'Freemap <noreply@freemap.sk>',
+    to,
+    subject,
+    text,
+    ...(html === undefined ? {} : { html }),
+    // Mailgun's way of setting a header.
+    ...Object.fromEntries(
+      Object.entries(headers).map(([k, v]) => [`h:${k}`, v]),
+    ),
+  };
+
+  let body: { form: Record<string, string> } | { body: FormData };
+
+  if (attachments.length) {
+    // Files need multipart; Mailgun takes each one as an `attachment` field.
+    const formData = new FormData();
+
+    for (const [k, v] of Object.entries(fields)) {
+      formData.append(k, v);
+    }
+
+    for (const a of attachments) {
+      formData.append(
+        'attachment',
+        new Blob([new Uint8Array(a.content)], { type: a.contentType }),
+        a.filename,
+      );
+    }
+
+    body = { body: formData };
+  } else {
+    body = { form: fields };
+  }
+
   await got.post(
     `https://api${getEnvBoolean('MAILGUN_EU', false) ? '.eu' : ''}.mailgun.net/v3/${getEnv('MAILGUN_DOMAIN')}/messages`,
     {
       username: 'api',
       password: getEnv('MAILGUN_API_KEY'),
-      form: {
-        from: 'Freemap <noreply@freemap.sk>',
-        to,
-        subject,
-        text,
-        ...(html === undefined ? {} : { html }),
-        // Mailgun's way of setting a header.
-        ...Object.fromEntries(
-          Object.entries(headers).map(([k, v]) => [`h:${k}`, v]),
-        ),
-      },
+      ...body,
       ...timeout,
     },
   );
 }
+
+export type MailAttachment = {
+  filename: string;
+  contentType: string;
+  content: Buffer;
+};

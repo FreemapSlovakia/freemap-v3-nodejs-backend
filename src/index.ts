@@ -22,6 +22,7 @@ import { trackingRouter } from './routers/deviceTracking/index.js';
 import { attachDownloadMapHandler } from './routers/downloadMapHandler.js';
 import { eventFiltersRouter } from './routers/eventFilters/index.js';
 import { eventsRouter } from './routers/events/index.js';
+import { feedbackRouter } from './routers/feedback/index.js';
 import { galleryRouter } from './routers/gallery/index.js';
 import { attachPostGarminCourses } from './routers/garminCoursesHandler.js';
 import { attachGeoIp } from './routers/geoip.js';
@@ -256,6 +257,12 @@ router.use(
 
 router.use('/reports', reportsRouter.routes(), reportsRouter.allowedMethods());
 
+router.use(
+  '/feedback',
+  feedbackRouter.routes(),
+  feedbackRouter.allowedMethods(),
+);
+
 router.use('/locus', locusRouter.routes(), locusRouter.allowedMethods());
 
 router.use('/oruxmaps', oruxRouter.routes(), oruxRouter.allowedMethods());
@@ -299,6 +306,10 @@ router.get('/documentation', (ctx) => {
       { name: 'maps', description: 'My maps: saved map annotations' },
       { name: 'events', description: 'Social shared-trip events' },
       { name: 'reports', description: 'Reporting content to the moderators' },
+      {
+        name: 'feedback',
+        description: 'Problems, translation fixes and ideas for the team',
+      },
       {
         name: 'map-library',
         description: 'The catalog of maps users can install, and its WMS proxy',

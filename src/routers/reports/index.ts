@@ -185,7 +185,7 @@ async function lookUp(target: ReportTarget, targetId: string, web: string) {
   };
 }
 
-function clientIp(ctx: ParameterizedContext) {
+export function clientIp(ctx: ParameterizedContext) {
   // Set by nginx from the peer address; the API listens on loopback only.
   // TODO an IPv6 client rotating through its /64 gets past the hourly limit.
   return ctx.get('x-real-ip') || ctx.ip;
