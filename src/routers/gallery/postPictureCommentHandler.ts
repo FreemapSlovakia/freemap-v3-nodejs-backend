@@ -83,7 +83,8 @@ export function attachPostPictureCommentHandler(router: RouterInstance) {
 
       const targetId = ref.source === 'gallery' ? ref.id : ref.pageId;
 
-      const picUrl = `${webBaseUrl}/?image=${ref.source === 'gallery' ? ref.id : `w${ref.pageId}`}`;
+      // The viewer takes a Commons photo by its negated pageId.
+      const picUrl = `${webBaseUrl}/#show=gallery-viewer/${ref.source === 'gallery' ? ref.id : -ref.pageId}`;
 
       const reqLogger = logger.child({ reqId: ctx.reqId });
 

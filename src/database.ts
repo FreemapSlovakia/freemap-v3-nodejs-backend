@@ -583,6 +583,22 @@ export async function initDatabase() {
       INDEX mwTargetIdx (target, targetId)
     ) ENGINE=InnoDB`,
 
+    // Reports of content to the moderators. No FK on the target: it is one of
+    // several tables, and the report outlives the content it got removed.
+    sql`CREATE TABLE IF NOT EXISTS contentReport (
+      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      target ENUM('picture', 'wikimedia', 'pictureComment', 'wikimediaComment', 'event', 'eventComment', 'user', 'map') CHARSET ascii NOT NULL,
+      targetId VARCHAR(16) CHARSET ascii NOT NULL,
+      text VARCHAR(4096) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+      userId INT UNSIGNED NULL,
+      email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+      ip VARCHAR(45) CHARSET ascii NOT NULL,
+      createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT crUserFk FOREIGN KEY (userId) REFERENCES user (id) ON DELETE SET NULL,
+      INDEX crTargetIdx (target, targetId),
+      INDEX crIpIdx (ip, createdAt)
+    ) ENGINE=InnoDB`,
+
     // CREATE OR REPLACE (not IF NOT EXISTS) so the trigger is recreated on every
     // startup, resetting its DEFINER to the app's current connection user. This
     // self-heals a stale DEFINER (e.g. after restoring the DB onto a new host

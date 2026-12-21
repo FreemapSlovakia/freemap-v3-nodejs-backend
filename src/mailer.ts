@@ -35,6 +35,32 @@ export async function sendMail(
 ) {
   const { timeoutMs, headers = {}, html } = opts;
 
+  const timeout =
+    timeoutMs === undefined ? {} : { timeout: { request: timeoutMs } as const };
+
+  // Development: Mailpit's send API catches every mail instead of Mailgun.
+  const mailpitUrl = getEnv('MAILPIT_URL', '');
+
+  if (mailpitUrl) {
+    // Mailpit refuses a `Reply-To` header; it takes the address as a field.
+    const { 'Reply-To': replyTo, ...rest } = headers;
+
+    await got.post(`${mailpitUrl}/api/v1/send`, {
+      json: {
+        From: { Email: 'noreply@freemap.sk', Name: 'Freemap' },
+        To: [{ Email: to }],
+        ...(replyTo === undefined ? {} : { ReplyTo: [{ Email: replyTo }] }),
+        Subject: subject,
+        Text: text,
+        ...(html === undefined ? {} : { HTML: html }),
+        Headers: rest,
+      },
+      ...timeout,
+    });
+
+    return;
+  }
+
   await got.post(
     `https://api${getEnvBoolean('MAILGUN_EU', false) ? '.eu' : ''}.mailgun.net/v3/${getEnv('MAILGUN_DOMAIN')}/messages`,
     {
@@ -51,9 +77,7 @@ export async function sendMail(
           Object.entries(headers).map(([k, v]) => [`h:${k}`, v]),
         ),
       },
-      ...(timeoutMs === undefined
-        ? {}
-        : { timeout: { request: timeoutMs } as const }),
+      ...timeout,
     },
   );
 }

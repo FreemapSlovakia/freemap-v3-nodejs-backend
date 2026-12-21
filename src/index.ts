@@ -32,6 +32,7 @@ import { locusRouter, oruxRouter } from './routers/mapApps/index.js';
 import { mapsRouter } from './routers/maps/index.js';
 import { attachOsmGpxHandlers } from './routers/osmGpxHandler.js';
 import { placesRouter } from './routers/places/index.js';
+import { reportsRouter } from './routers/reports/index.js';
 import { attachStravaHandlers } from './routers/stravaHandler.js';
 import { attachTileProxyHandler } from './routers/tileProxyHandler.js';
 import { tracklogsRouter } from './routers/tracklogs/index.js';
@@ -253,6 +254,8 @@ router.use(
   mailWatchRouter.allowedMethods(),
 );
 
+router.use('/reports', reportsRouter.routes(), reportsRouter.allowedMethods());
+
 router.use('/locus', locusRouter.routes(), locusRouter.allowedMethods());
 
 router.use('/oruxmaps', oruxRouter.routes(), oruxRouter.allowedMethods());
@@ -295,6 +298,7 @@ router.get('/documentation', (ctx) => {
       { name: 'gallery', description: 'Picture gallery' },
       { name: 'maps', description: 'My maps: saved map annotations' },
       { name: 'events', description: 'Social shared-trip events' },
+      { name: 'reports', description: 'Reporting content to the moderators' },
       {
         name: 'map-library',
         description: 'The catalog of maps users can install, and its WMS proxy',

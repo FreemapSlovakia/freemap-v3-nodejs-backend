@@ -209,6 +209,9 @@ pnpm start | pnpm exec pino-pretty
 - `MAILGUN_DOMAIN` — Mailgun sending domain.
 - `MAILGUN_EU` — `true` to use the EU Mailgun region (`api.eu.mailgun.net`),
   otherwise the US region is used.
+- `MAILPIT_URL` — for development: the base URL of a
+  [Mailpit](https://mailpit.axllent.org/) (e.g. `http://127.0.0.1:8025`) that
+  then gets every mail instead of Mailgun; `MAILGUN_ENABLE` must still be `true`.
 
 ### Purchases (Rovas)
 
