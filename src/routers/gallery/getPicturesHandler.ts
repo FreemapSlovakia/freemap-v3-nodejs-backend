@@ -171,7 +171,15 @@ const OrderByQuerySchema = CommonQuerySchema.extend({
   direction: z.enum(['desc', 'asc']),
 }).meta({ title: 'order' });
 
-const IdRowSchema = z.array(z.object({ id: z.number() }));
+// `author` is our userId or, for a Wikimedia photo, its Commons authorId.
+const OrderRowSchema = z.object({
+  id: z.number(),
+  author: z.preprocess(
+    (v) => (v == null ? v : Number(v)),
+    z.number().int().nonnegative().nullable(),
+  ),
+  takenAt: z.date().nullable(),
+});
 
 const RadiusRowSchema = z.array(
   z.object({
@@ -180,6 +188,18 @@ const RadiusRowSchema = z.array(
     takenAt: z.date().nullable(),
   }),
 );
+
+/** A listed photo with who took it and when, for the viewer to skip batches. */
+function listedPicture(
+  { id, author, takenAt }: z.infer<typeof OrderRowSchema>,
+  wikimedia: boolean,
+) {
+  return {
+    id,
+    ...(wikimedia ? { authorId: author } : { userId: author }),
+    takenAt,
+  };
+}
 
 const BboxRowSchema = z.array(
   z.object({
@@ -939,7 +959,7 @@ async function byOrder(ctx: ParameterizedContext) {
     wh.push(sql`picture.id NOT IN (SELECT pictureId FROM pictureTag)`);
   }
 
-  const query = sql`SELECT picture.id ${
+  const query = sql`SELECT picture.id, picture.userId AS author, picture.takenAt ${
     ratingFrom !== undefined || ratingTo !== undefined || orderBy === 'rating'
       ? raw(`, ${ratingSubquery}`)
       : empty
@@ -963,9 +983,10 @@ async function byOrder(ctx: ParameterizedContext) {
       return;
     }
 
-    const rows = IdRowSchema.parse(await pool.query<unknown>(query));
-
-    ctx.body = rows.map((row) => ({ id: row.id }));
+    ctx.body = z
+      .array(OrderRowSchema)
+      .parse(await pool.query<unknown>(query))
+      .map((row) => listedPicture(row, false));
 
     return;
   }
@@ -993,14 +1014,16 @@ async function byOrder(ctx: ParameterizedContext) {
 
   if (orderBy === 'rating') {
     // ord is the rating aggregate itself, so the rating range is a plain HAVING.
-    wmArm = sql`SELECT -CAST(w.pageId AS SIGNED) AS id, ${raw(ratingExp)} AS ord
+    wmArm = sql`SELECT -CAST(w.pageId AS SIGNED) AS id, ${raw(ratingExp)} AS ord,
+        MAX(wp.authorId) AS author, MAX(wp.capturedAt) AS takenAt
         ${needRating ? sql`, ${raw(ratingExp)} AS rating` : empty}
         FROM wikimediaRating w ${wmJoin}
         GROUP BY w.pageId
         ${needRating ? sql`HAVING ${join(hv, ' AND ')}` : empty}
         ORDER BY ord ${raw(direction)}, w.pageId ${raw(direction)} LIMIT 1000`;
   } else if (orderBy === 'lastCommentedAt') {
-    wmArm = sql`SELECT -CAST(w.pageId AS SIGNED) AS id, MAX(w.createdAt) AS ord
+    wmArm = sql`SELECT -CAST(w.pageId AS SIGNED) AS id, MAX(w.createdAt) AS ord,
+        MAX(wp.authorId) AS author, MAX(wp.capturedAt) AS takenAt
         ${needRating ? raw(`, (SELECT ${ratingExp} FROM wikimediaRating WHERE pageId = w.pageId) AS rating`) : empty}
         FROM (SELECT pageId, createdAt FROM wikimediaComment WHERE deletedAt IS NULL) w ${wmJoin}
         GROUP BY w.pageId
@@ -1023,7 +1046,8 @@ async function byOrder(ctx: ParameterizedContext) {
       (ratingTo != null && ratingTo < bayesM);
 
     if (!needRating) {
-      wmArm = sql`SELECT -CAST(pageId AS SIGNED) AS id, ${raw(col)} AS ord
+      wmArm = sql`SELECT -CAST(pageId AS SIGNED) AS id, ${raw(col)} AS ord,
+            authorId AS author, capturedAt AS takenAt
           FROM wikimediaPicture
           WHERE ${join([sql`${raw(col)} IS NOT NULL`, ...wmConds], ' AND ')}
           ORDER BY ${raw(col)} ${raw(direction)}, pageId ${raw(direction)} LIMIT 1000`;
@@ -1033,6 +1057,7 @@ async function byOrder(ctx: ParameterizedContext) {
       // table and join back for the date, instead of a per-row rating subquery
       // over the whole picture table.
       wmArm = sql`SELECT -CAST(wp.pageId AS SIGNED) AS id, wp.${raw(col)} AS ord,
+            wp.authorId AS author, wp.capturedAt AS takenAt,
             ${raw(ratingExp)} AS rating
           FROM wikimediaRating w
           JOIN wikimediaPicture wp ON wp.pageId = w.pageId
@@ -1046,6 +1071,7 @@ async function byOrder(ctx: ParameterizedContext) {
       // so the correlated rating subquery is evaluated for only a short prefix
       // before LIMIT.
       wmArm = sql`SELECT -CAST(pageId AS SIGNED) AS id, ${raw(col)} AS ord,
+            authorId AS author, capturedAt AS takenAt,
             ${raw(wikimediaRatingSubquery)}
           FROM wikimediaPicture
           WHERE ${join([sql`${raw(col)} IS NOT NULL`, ...wmConds], ' AND ')}
@@ -1068,7 +1094,10 @@ async function byOrder(ctx: ParameterizedContext) {
 
     // Same filters as the non-UNION query: `wh` (private guard + date/pano/
     // premium) and `hv` (rating range, needing the rating subquery selected).
-    arms.push(sql`SELECT picture.id AS id, ${ownOrd} AS ord
+    // `author` and `takenAt` come right after `ord` in every arm, before the
+    // optional `rating`, so the UNION's columns line up.
+    arms.push(sql`SELECT picture.id AS id, ${ownOrd} AS ord,
+      picture.userId AS author, picture.takenAt AS takenAt
       ${needRating ? raw(`, ${ratingSubquery}`) : empty}
       FROM picture
       ${wh.length ? sql`WHERE ${join(wh, ' AND ')}` : empty}
@@ -1086,9 +1115,9 @@ async function byOrder(ctx: ParameterizedContext) {
   // keeps precisely the rows this merged top-1000 selects at a shared `ord` —
   // whereas ordering by the signed id would rank Wikimedia ties in the opposite
   // direction to how each arm truncated them.
-  const rows = IdRowSchema.parse(
+  const rows = z.array(OrderRowSchema).parse(
     await pool.query<unknown>(sql`
-      SELECT id FROM (
+      SELECT id, author, takenAt FROM (
         ${join(
           arms.map((arm) => sql`(${arm})`),
           ' UNION ALL ',
@@ -1098,5 +1127,6 @@ async function byOrder(ctx: ParameterizedContext) {
       LIMIT 1000`),
   );
 
-  ctx.body = rows.map((row) => ({ id: row.id }));
+  // Wikimedia ids are negated here.
+  ctx.body = rows.map((row) => listedPicture(row, row.id < 0));
 }
