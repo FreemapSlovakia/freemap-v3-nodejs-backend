@@ -22,7 +22,6 @@ import kstRegions from './event-sources/kstRegions.mjs';
 import naturfreunde from './event-sources/naturfreunde.mjs';
 import pttk from './event-sources/pttk.mjs';
 import suedtirol from './event-sources/suedtirol.mjs';
-import sww from './event-sources/sww.mjs';
 import ttt from './event-sources/ttt.mjs';
 
 // The KST yearbook before its regions', which defer to it.
@@ -35,7 +34,6 @@ const SOURCES = [
   dvv,
   suedtirol,
   dvl,
-  sww,
   naturfreunde,
   pttk,
 ];
@@ -87,8 +85,7 @@ const outPath = args.out ?? 'events.json';
 
 const sources = args.source
   ? SOURCES.filter((s) => s.key === args.source)
-  : // One waiting for its owner's consent runs only when asked for.
-    SOURCES.filter((s) => s.enabled !== false);
+  : SOURCES;
 
 if (!sources.length) {
   throw new Error(`--source is one of ${SOURCES.map((s) => s.key).join(', ')}`);
