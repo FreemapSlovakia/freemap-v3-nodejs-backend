@@ -401,8 +401,13 @@ async function resultOf(e, { region, url, year }) {
 
   const town = e.organizerTown
     ? near(
-        (await placeOf({ place: null, municipality: e.organizerTown }, 'SK'))
-          .point,
+        (
+          await placeOf(
+            { place: null, municipality: e.organizerTown },
+            'SK',
+            region.center,
+          )
+        ).point,
       )
     : null;
 

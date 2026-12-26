@@ -366,6 +366,8 @@ export const LOCALITY_TYPES = new Set([
   'locality',
 ]);
 
+const MUNICIPALITY_TYPES = new Set(['city', 'town', 'village', 'municipality']);
+
 // Words naming a kind of place, not which one: "námestie", "parkovisko".
 const GENERIC_WORDS = new Set(
   'namestie namesti parkovisko parkoviste stanica stanice zastavka zastavka kd dk kulturny kulturni dom obecny obecni urad chata vrchol autobusova zeleznicna zelezniska nadrazi nadrazie pri pred hlavna hlavni'.split(
@@ -387,12 +389,24 @@ const wordsOf = (s) =>
  * `{ point, note }`.
  */
 export async function placeOf({ place, municipality }, countrycode, home) {
-  const town = municipality
-    ? (await geocodeAll(municipality, countrycode)).find(
+  const towns = municipality
+    ? (await geocodeAll(municipality, countrycode, home)).filter(
         (h) =>
           LOCALITY_TYPES.has(h.type) && plain(h.name) === plain(municipality),
       )
-    : undefined;
+    : [];
+
+  // Villages share names (Horovce, Púchov and Michalovce): the nearest to home,
+  // a municipality before a quarter or locality so named.
+  const rank = (h) => (MUNICIPALITY_TYPES.has(h.type) ? 0 : 1);
+
+  const town = home
+    ? towns.toSorted(
+        (a, b) =>
+          rank(a) - rank(b) ||
+          distanceKm(a.point, home) - distanceKm(b.point, home),
+      )[0]
+    : towns[0];
 
   const own = place ? wordsOf(place).filter((w) => !GENERIC_WORDS.has(w)) : [];
 
@@ -401,6 +415,7 @@ export async function placeOf({ place, municipality }, countrycode, home) {
     const hits = await geocodeAll(
       town ? `${place}, ${town.name}` : place,
       !town && home ? null : countrycode,
+      town?.point ?? home,
     );
 
     let hit;
