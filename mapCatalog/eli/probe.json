@@ -303,15 +303,17 @@
   },
   "Bern-dsm-hillshade-2015": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Bern-dtm-hillshade-2015": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Bologna-Orthophoto-2017": {
     "v": 3,
@@ -507,9 +509,10 @@
   },
   "Cadastre": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Calaveras_CA_2022": {
     "v": 3,
@@ -773,22 +776,19 @@
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "DC_From_Above_Ortho_2023": {
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "DC_From_Above_Ortho_2025": {
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "DE_Orthophotography_2017_NC": {
     "v": 3,
@@ -1764,8 +1764,7 @@
     "v": 3,
     "status": "not an image",
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "scales": []
   },
   "KYAPED_Phase_2": {
     "v": 3,
@@ -2436,9 +2435,8 @@
   "Miami-Dade_Ortho_2021": {
     "v": 3,
     "status": 403,
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "cors": false,
+    "scales": []
   },
   "Miami_OH_2023": {
     "v": 3,
@@ -2634,21 +2632,23 @@
   },
   "NRCS_Alaska_2023": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "NRCS_American_Samoa_2024": {
     "v": 3,
-    "status": "not an image",
+    "status": "error",
     "cors": false,
     "scales": []
   },
   "NRCS_CNMI_2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "NRCan-HRDEM-DSM": {
     "v": 3,
@@ -3110,10 +3110,9 @@
   },
   "PEMA_Orthoimagery": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "PNOA-Spain-TMS": {
     "v": 3,
@@ -3465,57 +3464,66 @@
   },
   "Saint_Johns_Basemap": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_2021": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_2025": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_2026": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_CIR_2021": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_CIR_2024": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_CIR_2025": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Johns_Ortho_CIR_2026": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Saint_Lucie_Ortho_2021": {
     "v": 3,
@@ -3868,9 +3876,10 @@
   },
   "Stratmap20_NCCIR_CapArea_McLennan": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Stuttgart-latest": {
     "v": 3,
@@ -4006,27 +4015,31 @@
   },
   "URBIS2009": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "URBIS2012": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "URBIS2014": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "URBIS2015": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "USDA_Micronesia_2023": {
     "v": 3,
@@ -4096,117 +4109,136 @@
   },
   "UrbISDTM": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISHillshade": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2004": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2016": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2017": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2018": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2019": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2020": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2021EO": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2021NS": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2022EO": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2022NS": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2023": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2024EO": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2024NIREO": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2024NIRNS": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISOrtho2024NS": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbISRelief": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "UrbisAdmFR": {
     "v": 3,
@@ -4276,15 +4308,17 @@
   },
   "Vicmap-address_no": {
     "v": 3,
-    "status": 200,
+    "status": 504,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Vicmap-property_view": {
     "v": 3,
-    "status": 200,
+    "status": 504,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Volusia_Ortho_2021": {
     "v": 3,
@@ -4294,9 +4328,10 @@
   },
   "Volusia_Ortho_2023": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Worms-2003": {
     "v": 3,
@@ -4342,9 +4377,10 @@
   },
   "Zuerich-zh_luftbild2013-wms": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "Zuerich-zh_uebersichtsplan-tms": {
     "v": 3,
@@ -4456,10 +4492,9 @@
   },
   "brazos_county_2019_wms": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "caparea_2019_wms": {
     "v": 3,
@@ -4841,15 +4876,17 @@
   },
   "fm:at-wien-contours": {
     "v": 3,
-    "status": 200,
+    "status": 500,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:at-wien-flood-hazard": {
     "v": 3,
-    "status": 200,
+    "status": 500,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:at-wien-franziszeischer-kataster": {
     "v": 3,
@@ -4859,15 +4896,17 @@
   },
   "fm:at-wien-hiking-trails": {
     "v": 3,
-    "status": 200,
+    "status": 500,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:at-wien-protected-areas": {
     "v": 3,
-    "status": 200,
+    "status": 500,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:at-wlv-catchments": {
     "v": 3,
@@ -4901,21 +4940,24 @@
   },
   "fm:be-bru-ortho-1935": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:be-bru-ortho-1953": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:be-bru-ortho-1971": {
     "v": 3,
-    "status": 200,
+    "status": "not an image",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:be-vl-access-forests": {
     "v": 3,
@@ -5561,38 +5603,33 @@
   },
   "fm:de-be-aerial-1953": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-be-berlin-wall": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-be-geology-1874-1937": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-be-hobrechtplan": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-be-straubeplan": {
     "v": 3,
-    "status": "error",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-bfn-natura2000": {
     "v": 3,
@@ -5962,10 +5999,9 @@
   },
   "fm:de-rp-altbergbau": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-rp-dtk25": {
     "v": 3,
@@ -5975,10 +6011,9 @@
   },
   "fm:de-rp-geology-guek300": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:de-rp-pfalz-aufnahme": {
     "v": 3,
@@ -6072,9 +6107,10 @@
   },
   "fm:de-st-subrosion-hazard": {
     "v": 3,
-    "status": 200,
+    "status": "error",
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "fm:de-th-dtk": {
     "v": 3,
@@ -6714,8 +6750,8 @@
   },
   "fm:it-ispra-geology-25k": {
     "v": 3,
-    "status": 502,
-    "cors": true,
+    "status": "error",
+    "cors": false,
     "scales": []
   },
   "fm:it-ispra-iffi-landslides": {
@@ -6870,7 +6906,7 @@
   "fm:pl-gugik-hypsometry": {
     "v": 3,
     "status": 200,
-    "cors": true,
+    "cors": false,
     "scales": []
   },
   "fm:pl-gugik-soil-agri": {
@@ -6971,10 +7007,9 @@
   },
   "fm:si-gurs-municipalities": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:si-gurs-parcels": {
     "v": 3,
@@ -6984,10 +7019,9 @@
   },
   "fm:si-gurs-settlements": {
     "v": 3,
-    "status": "not an image",
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "fm:si-mnvp-land-use-plans": {
     "v": 3,
@@ -6997,10 +7031,9 @@
   },
   "fm:sk-sgudz-old-mines": {
     "v": 3,
-    "status": "error",
-    "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-14"
+    "status": 200,
+    "cors": false,
+    "scales": []
   },
   "fm:sk-ugkk-3rd-military-survey": {
     "v": 3,
@@ -8335,21 +8368,24 @@
   },
   "osmim-imagicode-LC80651332016358LGN02": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC80661332021346LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC80691332019346LGN01": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC80691332021351LGN00": {
     "v": 3,
@@ -8497,22 +8533,23 @@
   },
   "osmim-imagicode-LC81030632015286LGN00": {
     "v": 3,
-    "status": 503,
+    "status": 200,
     "cors": true,
-    "scales": [],
-    "failingSince": "2026-12-21"
+    "scales": []
   },
   "osmim-imagicode-LC81130622013270LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC81190582014075LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC81250592016107LGN00": {
     "v": 3,
@@ -8523,9 +8560,10 @@
   },
   "osmim-imagicode-LC81490352013282LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LC81510432015030LGN00": {
     "v": 3,
@@ -8608,9 +8646,10 @@
   },
   "osmim-imagicode-LO80771332019354LGN00": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-LO80841332019355LGN00": {
     "v": 3,
@@ -8662,9 +8701,10 @@
   },
   "osmim-imagicode-S2A_R042_S78_20170214T202521": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2A_R047_S54_20160411T044330": {
     "v": 3,
@@ -8710,21 +8750,24 @@
   },
   "osmim-imagicode-S2A_R088_S05_20160812T011732": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2A_R089_N52_20160623T024048": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2A_R089_N52_20200930T023551": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2A_R092_S02_20160613T075613": {
     "v": 3,
@@ -8764,9 +8807,10 @@
   },
   "osmim-imagicode-S2A_R119_N09_20160327T050917": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2A_R136_N41_20150831T093006": {
     "v": 3,
@@ -8776,9 +8820,10 @@
   },
   "osmim-imagicode-S2B_R005_S69_20180222T061749": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R005_S7X_20200303T061749": {
     "v": 3,
@@ -8788,9 +8833,10 @@
   },
   "osmim-imagicode-S2B_R009_S64_20230216T125859": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R015_N52_20190816T222539": {
     "v": 3,
@@ -8806,27 +8852,31 @@
   },
   "osmim-imagicode-S2B_R032_S07_20200921T025549": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R035_SXX_20220124T083939": {
     "v": 3,
-    "status": 404,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R037_S8X_20230129T120239": {
     "v": 3,
-    "status": 404,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R043_S67_20190301T220359": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R049_S8X_20210209T080929": {
     "v": 3,
@@ -8836,15 +8886,17 @@
   },
   "osmim-imagicode-S2B_R049_SXX_20220316T080929": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R052_SXX_20230130T130859": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R057_S7X_20190210T213409": {
     "v": 3,
@@ -8854,9 +8906,10 @@
   },
   "osmim-imagicode-S2B_R061_S7X_20200226T041719": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R063_SXX_20220317T073919": {
     "v": 3,
@@ -8872,9 +8925,10 @@
   },
   "osmim-imagicode-S2B_R071_S72_20200216T210519": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R075_S7X_20190113T034629": {
     "v": 3,
@@ -8890,27 +8944,31 @@
   },
   "osmim-imagicode-S2B_R091_S7X_20210324T063829": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R095_S6X_20200119T131859": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R095_S6X_20220128T131859": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R098_S83_20230113T182459": {
     "v": 3,
-    "status": 404,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R099_SXX_20230212T200529": {
     "v": 3,
@@ -8920,15 +8978,17 @@
   },
   "osmim-imagicode-S2B_R109_SXX_20230124T124909": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R121_S7X_20220301T085959": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R121_SXX_20220209T085949": {
     "v": 3,
@@ -8944,75 +9004,87 @@
   },
   "osmim-imagicode-S2B_R128_SXX_20230214T204609": {
     "v": 3,
-    "status": 404,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R129_S67_20200121T222409": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R129_S67_20200301T222409": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R138_S6X_20220302T132919": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-S2B_R143_S7X_20200302T215359": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aral1": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aral2": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aster_anti2": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aster_anti3": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aster_anti_east": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-aster_anti_west": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-caspian_2018": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-dms_kangerlussuaq_20151008": {
     "v": 3,
@@ -9046,9 +9118,10 @@
   },
   "osmim-imagicode-enderby": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-greenland": {
     "v": 3,
@@ -9058,9 +9131,10 @@
   },
   "osmim-imagicode-larsen_2018": {
     "v": 3,
-    "status": 200,
+    "status": 503,
     "cors": true,
-    "scales": []
+    "scales": [],
+    "failingSince": "2026-12-28"
   },
   "osmim-imagicode-ls_polar": {
     "v": 3,
