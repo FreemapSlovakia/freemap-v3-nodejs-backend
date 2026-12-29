@@ -3,9 +3,8 @@ import { type ClientHttp2Session, connect } from 'node:http2';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { RouterInstance } from '@koa/router';
-import { pointToTile, type Tile, tileToGeoJSON } from '@mapbox/tilebelt';
+import type { Tile } from '@mapbox/tilebelt';
 import { bbox } from '@turf/bbox';
-import booleanIntersects from '@turf/boolean-intersects';
 import center from '@turf/center';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import type { Logger } from 'pino';
@@ -14,6 +13,7 @@ import z from 'zod';
 import { authenticator } from '../authenticator.js';
 import { runInTransaction } from '../database.js';
 import { type DownloadableMap, downloadableMaps } from '../downloadableMaps.js';
+import { calculateTiles, countTiles } from '../downloadTiles.js';
 import { getEnv } from '../env.js';
 import { appLogger } from '../logger.js';
 import { pickLanguage, sendMail } from '../mailer.js';
@@ -25,6 +25,8 @@ import { fetchLicenses, TileCodeCollector } from '../tileAttribution.js';
 const CONCURRENCY = 8;
 
 const MAIL_TIMEOUT_MS = 30_000;
+
+const countingUsers = new Set<number>();
 
 type Combo = {
   subject: string;
@@ -281,7 +283,8 @@ export function attachDownloadMapHandler(router: RouterInstance) {
         400: {},
         401: {},
         403: { description: 'The account has no verified email' },
-        409: {},
+        409: { description: 'Not enough credit' },
+        429: { description: 'Another request of the user is being prepared' },
       },
     },
   });
@@ -348,10 +351,45 @@ export function attachDownloadMapHandler(router: RouterInstance) {
         }
       : listed;
 
+    // One at a time each, as it takes seconds for a large area.
+    if (countingUsers.has(user.id)) {
+      ctx.throw(429, 'another map download is being prepared');
+      return;
+    }
+
+    countingUsers.add(user.id);
+
+    let counted: Awaited<ReturnType<typeof countTiles>>;
+
+    try {
+      counted = await countTiles(
+        boundary,
+        minZoom,
+        maxZoom,
+        // What the credits pay for; charged off their current amount below.
+        Math.floor((user.credits * 1_000_000) / listed.creditsPerMTile),
+      );
+    } finally {
+      countingUsers.delete(user.id);
+    }
+
+    if (counted === 'overLimit') {
+      ctx.throw(409, 'not enough credit');
+      return;
+    }
+
+    if (counted === 'tooComplex') {
+      ctx.throw(400, 'area too large or too detailed');
+      return;
+    }
+
+    const totalTiles = counted;
+
     // A shading terrain-tiles can't read fails every tile; refuse it before
     // charging rather than refund it after.
     if (body.shading) {
-      const first = calculateTiles(boundary, minZoom, minZoom).next().value;
+      const first = (await calculateTiles(boundary, minZoom, minZoom).next())
+        .value;
 
       if (first) {
         const [x, y, z] = first;
@@ -371,14 +409,6 @@ export function attachDownloadMapHandler(router: RouterInstance) {
           return;
         }
       }
-    }
-
-    let totalTiles = 0;
-
-    const it = calculateTiles(boundary, minZoom, maxZoom);
-
-    while (!it.next().done) {
-      totalTiles++;
     }
 
     const price = Math.ceil((totalTiles / 1_000_000) * map.creditsPerMTile);
@@ -711,14 +741,24 @@ async function download(
   try {
     const active: Promise<void>[] = [];
 
+    const start = (tile: Tile) => {
+      const downloading = downloadTile(tile);
+
+      downloading.catch(() => {
+        // The race below sees it; until then it must not end the process.
+      });
+
+      active.push(downloading);
+    };
+
     for (let i = 0; i < CONCURRENCY; i++) {
-      const { done, value } = it.next();
+      const { done, value } = await it.next();
 
       if (done) {
         break;
       }
 
-      active.push(downloadTile(value));
+      start(value);
     }
 
     while (active.length) {
@@ -728,10 +768,10 @@ async function download(
 
       active.splice(finishedIndex, 1);
 
-      const { done, value } = it.next();
+      const { done, value } = await it.next();
 
       if (!done) {
-        active.push(downloadTile(value));
+        start(value);
       }
     }
 
@@ -776,27 +816,6 @@ async function download(
     );
   } catch (err) {
     logger.error({ err }, 'Map download success mail failed.');
-  }
-}
-
-export function* calculateTiles(
-  boundary: Feature<Polygon | MultiPolygon>,
-  minZoom: number,
-  maxZoom: number,
-) {
-  const bboxExtent = bbox(boundary);
-
-  for (let z = minZoom; z <= maxZoom; z++) {
-    const minTile = pointToTile(bboxExtent[0], bboxExtent[3], z);
-    const maxTile = pointToTile(bboxExtent[2], bboxExtent[1], z);
-
-    for (let x = minTile[0]; x <= maxTile[0]; x++) {
-      for (let y = minTile[1]; y <= maxTile[1]; y++) {
-        if (booleanIntersects(boundary, tileToGeoJSON([x, y, z]))) {
-          yield [x, y, z] as Tile;
-        }
-      }
-    }
   }
 }
 
